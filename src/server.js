@@ -10,6 +10,7 @@ const { APP_NAME, APP_VERSION, paths, saveConfig } = require('./config');
 const platform = require('./platform');
 const { renderUi } = require('./ui');
 const { DownloadsWatcher } = require('./watcher');
+const { GithubSync, normalizeRepo } = require('./github-sync');
 
 const MAX_BODY = 250 * 1024 * 1024;
 
@@ -24,6 +25,7 @@ class App {
     this.events = [];
     this.server = null;
     this.watcher = null;
+    this.github = new GithubSync(this);
     this.queue = Promise.resolve();
   }
 
@@ -268,6 +270,7 @@ class App {
         outdated: !!(this.bridgeInfo.version && this.bridgeInfo.version !== BRIDGE_VERSION),
       },
       watch: { enabled: !!this.cfg.watchDownloads, dir: this.cfg.downloadsDir },
+      github: this.github.publicStatus(),
       extensions,
       events: this.events.slice(0, 50),
     };
@@ -278,6 +281,25 @@ class App {
     if (dir) this.cfg.downloadsDir = dir;
     saveConfig(this.cfg);
     this.watcher.configure(this.cfg.watchDownloads, this.cfg.downloadsDir);
+  }
+
+  setGithub({ enabled, repo, token, folder }) {
+    const g = { ...(this.cfg.github || {}) };
+    if (repo !== undefined) {
+      const r = String(repo).trim() ? normalizeRepo(repo) : '';
+      if (r === null) throw Object.assign(new Error('Repo must look like owner/name (or a github.com URL).'), { status: 400 });
+      g.repo = r;
+    }
+    if (token) g.token = String(token).trim();
+    if (folder !== undefined) g.folder = String(folder).trim().replace(/^\/+|\/+$/g, '') || 'extensions';
+    if (enabled !== undefined) g.enabled = !!enabled;
+    if (g.enabled && (!g.repo || !g.token)) throw Object.assign(new Error('Enter the repo and a token first.'), { status: 400 });
+    this.cfg.github = g;
+    saveConfig(this.cfg);
+    this.github.status.lastError = null;
+    this.github.configure();
+    this.log('info', g.enabled ? `GitHub sync on: watching ${g.repo} (${g.folder || 'extensions'}/ on every branch).` : 'GitHub sync off.');
+    return this.github.publicStatus();
   }
 
   connectClaudeDesktop() {
@@ -302,6 +324,7 @@ class App {
     writeBridge(this.cfg);
     this.watcher = new DownloadsWatcher(this);
     this.watcher.configure(this.cfg.watchDownloads, this.cfg.downloadsDir);
+    this.github.configure();
     this.server = http.createServer((req, res) => this.handle(req, res).catch((err) => {
       sendJson(res, err.status || 500, { error: err.message || String(err) });
     }));
@@ -318,6 +341,7 @@ class App {
 
   stop() {
     if (this.watcher) this.watcher.configure(false);
+    this.github.stop();
     if (this.bridge) this.bridge.close();
     return new Promise((r) => (this.server ? this.server.close(() => r()) : r()));
   }
@@ -426,6 +450,12 @@ class App {
         const j = await readJson(req);
         this.setWatch(j.watchDownloads, j.downloadsDir);
         return sendJson(res, 200, { ok: true });
+      }
+      case 'POST /api/github':
+        return sendJson(res, 200, this.setGithub(await readJson(req)));
+      case 'POST /api/github/check': {
+        const r = await this.github.poll();
+        return sendJson(res, 200, { ...r, ...this.github.publicStatus() });
       }
       case 'POST /api/connect-claude-desktop':
         return sendJson(res, 200, this.connectClaudeDesktop());

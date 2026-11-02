@@ -4,6 +4,7 @@ A small app for **macOS and Windows** that installs the Chrome extensions Claude
 
 - **Upload a zip** by dropping it on the app, or just download it: zips that land in your Downloads folder are picked up automatically.
 - **Or let Claude do it directly.** The app is an MCP server, so Claude Desktop and Claude Code can install and update extensions themselves, with no zip needed.
+- **Works from cloud chats too.** Claude Code on the web pushes the extension to your GitHub repo, and the app installs it from there. See [Cloud chats](#cloud-chats-claude-code-on-the-web).
 - **Updates are instant.** Re-uploading an extension with the same name replaces its files and reloads it in Chrome, including `manifest.json` changes such as permissions.
 - **New extensions** need one "Load unpacked" click the first time (see [why](#why-one-click-for-new-extensions)). The app opens the page and copies the folder path for you.
 
@@ -33,6 +34,7 @@ The app opens in your browser at `http://127.0.0.1:47615/`. Keep its window open
    - **Claude Desktop:** click **Add to Claude Desktop** in the app, then quit and reopen Claude Desktop.
    - **Claude Code:** copy the `claude mcp add …` command shown in the app and run it once.
    - **claude.ai in the browser:** nothing to set up. Ask Claude for the extension as a zip and download it. The app installs it from your Downloads folder.
+   - **Cloud chats (Claude Code on the web):** turn on GitHub sync. See below.
 
 ## Everyday use
 
@@ -46,6 +48,32 @@ Ask Claude for an extension, for example: *"Make me a Chrome extension that … 
 - **Changes:** *"Make the button blue"*. Claude updates it and it reloads in Chrome right away.
 
 Extensions are matched by the `name` in `manifest.json`. If Claude renames an extension, the update goes to the right one when Claude passes `target`, or when you pick it under **Install as** in the app.
+
+## Cloud chats (Claude Code on the web)
+
+Cloud chats run on remote machines that can't reach the app on your computer, so GitHub sits in the middle:
+
+```
+cloud chat ──push──▶ GitHub repo: extensions/<name>/ ◀──checks every 20 s── app on your computer ──▶ Chrome
+```
+
+**Set up once:**
+
+1. Choose a repo for your extensions. This one works: its `CLAUDE.md` already tells cloud chats what to do. If you use another repo, copy that section of `CLAUDE.md` into it.
+2. Create a read-only token at **github.com/settings/personal-access-tokens/new**:
+   - **Repository access:** *Only select repositories*, then pick your repo.
+   - **Permissions:** **Contents: Read-only**, and nothing else.
+3. In the app, under **Install from cloud chats (GitHub)**, enter `owner/repo` and the token, then click **Save**.
+
+**Then:** in a cloud chat on that repo, ask *"Make me a Chrome extension that …"*. Claude puts it in `extensions/<name>/` and pushes it to its branch. The app installs it within about 20 seconds.
+- **New extensions:** the usual one-time Load unpacked.
+- **Updates:** Chrome reloads them automatically.
+
+Details:
+- Every branch is watched, so you don't need to merge.
+- Only content the app hasn't seen before is installed. A new branch made from `main` that carries an older copy won't downgrade anything.
+- An extension is tracked by its folder, so renaming it in `manifest.json` still updates the same one. Zips committed as `extensions/<name>.zip` work too.
+- The token is stored in `~/ClaudeExtensions/.uploader/config.json` on your computer, and can only read that one repo.
 
 ## How it works
 

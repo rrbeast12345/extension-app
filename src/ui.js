@@ -53,6 +53,10 @@ select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--lin
 @media (max-width:700px){.grid{grid-template-columns:1fr}.ext{flex-wrap:wrap}.ext .info{flex-basis:100%}.actions{justify-content:flex-start;width:100%}}
 pre{white-space:pre-wrap;word-break:break-all;margin:6px 0 0}
 label.switch{display:flex;gap:8px;align-items:center;cursor:pointer}
+.form{display:grid;grid-template-columns:140px 1fr;gap:8px 12px;align-items:center;margin:12px 0}
+.form input[type=text],.form input[type=password]{font:inherit;padding:6px 9px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);width:100%}
+@media (max-width:700px){.form{grid-template-columns:1fr}}
+details summary{cursor:pointer;color:var(--accent)}
 </style>
 </head>
 <body>
@@ -112,6 +116,33 @@ label.switch{display:flex;gap:8px;align-items:center;cursor:pointer}
     </section>
   </div>
 
+  <section class="card" id="cloud">
+    <h2>Install from cloud chats (GitHub)</h2>
+    <p class="muted small" style="margin-top:0">Cloud chats (like Claude Code on the web) can't reach this computer directly. Instead, they push the extension to a GitHub repo, and this app picks it up from any branch within about 20 seconds.</p>
+    <div class="form">
+      <label class="small" for="ghRepo">Repo</label><input type="text" id="ghRepo" placeholder="owner/repo-name" autocomplete="off" spellcheck="false">
+      <label class="small" for="ghFolder">Folder in repo</label><input type="text" id="ghFolder" placeholder="extensions" autocomplete="off" spellcheck="false">
+      <label class="small" for="ghToken">GitHub token</label><input type="password" id="ghToken" placeholder="github_pat_…" autocomplete="off">
+    </div>
+    <div class="row">
+      <label class="switch"><input type="checkbox" id="ghEnabled"> <span>Watch this repo</span></label>
+      <button class="primary" id="ghSave">Save</button>
+      <button id="ghCheck">Check now</button>
+    </div>
+    <p class="small" id="ghStatus" style="margin-bottom:0"></p>
+    <details style="margin-top:10px" class="small">
+      <summary>How to make a token (1 minute)</summary>
+      <ol>
+        <li>Open <span class="path">github.com/settings/personal-access-tokens/new</span> (Settings, then Developer settings, then Fine-grained tokens).</li>
+        <li>Name it "Extension Uploader". Set the expiration you like.</li>
+        <li><b>Repository access</b>: Only select repositories, then pick your repo.</li>
+        <li><b>Permissions</b>: Repository permissions, then <b>Contents: Read-only</b>. Nothing else.</li>
+        <li>Generate the token, paste it above, and click Save.</li>
+      </ol>
+      <p>Then tell the cloud chat: <i>"Put the extension in <span class="path">extensions/&lt;name&gt;/</span> and push."</i> The repo's CLAUDE.md can tell it automatically; see the README.</p>
+    </details>
+  </section>
+
   <section class="card">
     <h2>Activity</h2>
     <div class="log" id="log"><span class="muted">Nothing yet.</span></div>
@@ -122,7 +153,7 @@ label.switch{display:flex;gap:8px;align-items:center;cursor:pointer}
 const BOOT = ${boot};
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let state = null, lastJson = '';
+let state = null, lastJson = '', ghFilled = false;
 
 async function api(method, path, body, raw) {
   const opts = { method, headers: { Authorization: 'Bearer ' + BOOT.token } };
@@ -161,6 +192,18 @@ function render(s) {
   $('#homePath').textContent = s.home;
   $('#watch').checked = s.watch.enabled;
   $('#watchDir').textContent = 'Watching: ' + s.watch.dir;
+  const g = s.github;
+  if (!ghFilled) { $('#ghRepo').value = g.repo; $('#ghFolder').value = g.folder; ghFilled = true; }
+  $('#ghToken').placeholder = g.hasToken ? 'Saved. Paste a new one to replace it' : 'github_pat_…';
+  $('#ghEnabled').checked = g.enabled;
+  const gs = $('#ghStatus');
+  if (!g.enabled) { gs.className = 'small muted'; gs.textContent = 'Off.'; }
+  else if (g.lastError) { gs.className = 'small lvl-error'; gs.textContent = g.lastError; }
+  else {
+    gs.className = 'small lvl-success';
+    gs.textContent = 'Watching ' + g.repo + ' (' + g.folder + '/ on every branch)' + (g.lastCheck ? '. Last checked ' + new Date(g.lastCheck).toLocaleTimeString() : '') +
+      (g.lastInstall ? '. Last install: ' + g.lastInstall.path + ' from ' + g.lastInstall.branch + ' at ' + new Date(g.lastInstall.time).toLocaleTimeString() : '') + '.';
+  }
 
   const sel = $('#target'); const cur = sel.value;
   sel.innerHTML = '<option value="">Auto: match by extension name</option>' +
@@ -263,6 +306,26 @@ $('#copyCc').onclick = async (e) => { await copy($('#ccCmd').textContent); flash
 $('#connectDesktop').onclick = async (e) => {
   try { const r = await api('POST', '/api/connect-claude-desktop', {}); $('#desktopNote').textContent = 'Added to ' + r.file + '. Quit and reopen Claude Desktop.'; flash(e.target, 'Added'); }
   catch (err) { $('#desktopNote').textContent = err.message; }
+};
+async function saveGithub(enabledOverride) {
+  const body = { repo: $('#ghRepo').value, folder: $('#ghFolder').value, enabled: enabledOverride !== undefined ? enabledOverride : $('#ghEnabled').checked };
+  if ($('#ghToken').value.trim()) body.token = $('#ghToken').value.trim();
+  if (!body.repo.trim()) body.enabled = false;
+  try { await api('POST', '/api/github', body); $('#ghToken').value = ''; return true; }
+  catch (err) { const gs = $('#ghStatus'); gs.className = 'small lvl-error'; gs.textContent = err.message; return false; }
+}
+$('#ghSave').onclick = async (e) => {
+  if (!$('#ghEnabled').checked && $('#ghRepo').value.trim()) $('#ghEnabled').checked = true;
+  if (await saveGithub()) flash(e.target, 'Saved');
+  lastJson = ''; refresh();
+};
+$('#ghEnabled').onchange = async (e) => { if (!(await saveGithub(e.target.checked))) e.target.checked = false; lastJson = ''; refresh(); };
+$('#ghCheck').onclick = async (e) => {
+  e.target.textContent = 'Checking…';
+  try { const r = await api('POST', '/api/github/check', {}); e.target.textContent = r.installed ? 'Installed ' + r.installed : 'Up to date'; }
+  catch (err) { e.target.textContent = 'Failed'; }
+  setTimeout(() => (e.target.textContent = 'Check now'), 1600);
+  lastJson = ''; refresh();
 };
 $('#watch').onchange = (e) => api('POST', '/api/settings', { watchDownloads: e.target.checked }).then(refresh);
 
