@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Uploader Test",
+  "version": "2.1",
+  "description": "Test extension for Claude Extension Uploader. Lives in the dedicated extensions repo.",
+  "action": {
+    "default_title": "Uploader Test",
+    "default_popup": "popup.html"
+  }
+}

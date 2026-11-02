@@ -54,25 +54,25 @@ Extensions are matched by the `name` in `manifest.json`. If Claude renames an ex
 Cloud chats run on remote machines that can't reach the app on your computer, so GitHub sits in the middle:
 
 ```
-cloud chat ──push──▶ GitHub repo: extensions/<name>/ ◀──checks every 20 s── app on your computer ──▶ Chrome
+cloud chat ──push──▶ GitHub repo: <name>/ ◀──checks every 20 s── app on your computer ──▶ Chrome
 ```
 
 **Set up once:**
 
-1. Choose a repo for your extensions. This one works: its `CLAUDE.md` already tells cloud chats what to do. If you use another repo, copy that section of `CLAUDE.md` into it.
+1. Make a private repo just for your extensions, and copy the files from [`templates/extensions-repo/`](templates/extensions-repo/) into it. Each extension is a top-level folder. The template's `README.md` and `CLAUDE.md` tell Claude how to work in it. (You can also keep extensions in a subfolder of another repo, such as `extensions/` in this one. In that case, put the folder name in **Folder in repo**.)
 2. Create a read-only token at **github.com/settings/personal-access-tokens/new**:
    - **Repository access:** *Only select repositories*, then pick your repo.
    - **Permissions:** **Contents: Read-only**, and nothing else.
-3. In the app, under **Install from cloud chats (GitHub)**, enter `owner/repo` and the token, then click **Save**.
+3. In the app, under **Install from cloud chats (GitHub)**, enter `owner/repo` and the token, leave **Folder in repo** empty, then click **Save**.
 
-**Then:** in a cloud chat on that repo, ask *"Make me a Chrome extension that …"*. Claude puts it in `extensions/<name>/` and pushes it to its branch. The app installs it within about 20 seconds.
+**Then:** in a cloud chat on that repo, ask *"Make me a Chrome extension that …"*. Claude puts it in its own folder and pushes it to its branch. The app installs it within about 20 seconds.
 - **New extensions:** the usual one-time Load unpacked.
 - **Updates:** Chrome reloads them automatically.
 
 Details:
 - Every branch is watched, so you don't need to merge.
 - Only content the app hasn't seen before is installed. A new branch made from `main` that carries an older copy won't downgrade anything.
-- An extension is tracked by its folder, so renaming it in `manifest.json` still updates the same one. Zips committed as `extensions/<name>.zip` work too.
+- An extension is tracked by its folder, so renaming it in `manifest.json` still updates the same one. Zips committed as `<name>.zip` work too.
 - The token is stored in `~/ClaudeExtensions/.uploader/config.json` on your computer, and can only read that one repo.
 
 ## How it works

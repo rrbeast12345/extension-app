@@ -1,6 +1,7 @@
 'use strict';
 // GitHub sync: lets cloud chats (e.g. Claude Code on the web) install extensions on this computer.
-// A cloud session commits an extension to <folder>/<name>/ (or <folder>/<name>.zip) on any branch of a repo
+// A cloud session commits an extension to <name>/ at the repo root, or <folder>/<name>/ when a folder is set,
+// (or a <name>.zip there) on any branch of a repo
 // and pushes. This app polls the repo with a read-only token and installs/updates whatever changed.
 const fs = require('fs');
 const path = require('path');
@@ -23,6 +24,12 @@ function loadState() {
 
 function saveState(s) {
   fs.writeFileSync(statePath(), JSON.stringify(s, null, 2));
+}
+
+/** '' means the repo root (each top-level folder is an extension). */
+function normalizeFolder(folder) {
+  const f = String(folder == null ? '' : folder).trim().replace(/\\/g, '/').replace(/^[./]+|\/+$/g, '');
+  return f;
 }
 
 function normalizeRepo(repo) {
@@ -65,7 +72,7 @@ class GithubSync {
     return {
       enabled: !!s.enabled,
       repo: s.repo || '',
-      folder: s.folder || 'extensions',
+      folder: normalizeFolder(s.folder),
       hasToken: !!s.token,
       ...this.status,
     };
@@ -99,7 +106,7 @@ class GithubSync {
     try {
       const repo = normalizeRepo(s.repo);
       if (!repo) throw new Error(`"${s.repo}" isn't a repo. Use the form owner/name.`);
-      const folder = String(s.folder || 'extensions').replace(/^\/+|\/+$/g, '');
+      const folder = normalizeFolder(s.folder);
       let state = loadState();
       if (state.repo !== `${repo}:${folder}`) state = { repo: `${repo}:${folder}`, branches: {}, seen: {}, slugs: {} };
 
@@ -200,4 +207,4 @@ class GithubSync {
   }
 }
 
-module.exports = { GithubSync, normalizeRepo };
+module.exports = { GithubSync, normalizeRepo, normalizeFolder };

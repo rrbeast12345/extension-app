@@ -76,7 +76,7 @@ test('GitHub sync installs from any branch, updates, and never downgrades', asyn
 
   try {
     // Wrong token -> clear error, nothing installed.
-    cfg.github = { enabled: true, repo: 'me/exts', token: 'bad', apiBase };
+    cfg.github = { enabled: true, repo: 'me/exts', token: 'bad', folder: 'extensions', apiBase };
     await app.github.poll();
     assert.match(app.github.status.lastError, /rejected the token/);
 
@@ -120,6 +120,24 @@ test('GitHub sync installs from any branch, updates, and never downgrades', asyn
     r = await app.github.poll();
     assert.strictEqual(r.installed, 1);
     assert.ok(installer.getEntry('zipped-cloud'));
+
+    // Dedicated extensions repo: each top-level folder is an extension (folder setting empty).
+    cfg.github.folder = '';
+    branches = { main: commit({
+      'README.md': '# My extensions',
+      'CLAUDE.md': 'notes',
+      '.github/workflows/x.yml': 'on: push',
+      'docs/notes.md': 'not an extension',
+      'tab-counter/manifest.json': JSON.stringify({ manifest_version: 3, name: 'Tab Counter', version: '1.0' }),
+      'tab-counter/popup.html': '<p>tabs</p>',
+      'dark-mode/manifest.json': JSON.stringify({ manifest_version: 3, name: 'Dark Mode', version: '1.0' }),
+    }, '2026-02-01T00:00:00Z') };
+    r = await app.github.poll();
+    assert.strictEqual(app.github.status.lastError, null);
+    assert.strictEqual(r.installed, 2);
+    assert.ok(installer.getEntry('tab-counter'));
+    assert.ok(installer.getEntry('dark-mode'));
+    assert.strictEqual(app.github.publicStatus().folder, '');
 
     // Settings validation via the app.
     assert.throws(() => app.setGithub({ repo: 'not a repo' }), /owner\/name/);

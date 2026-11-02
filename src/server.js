@@ -10,7 +10,7 @@ const { APP_NAME, APP_VERSION, paths, saveConfig } = require('./config');
 const platform = require('./platform');
 const { renderUi } = require('./ui');
 const { DownloadsWatcher } = require('./watcher');
-const { GithubSync, normalizeRepo } = require('./github-sync');
+const { GithubSync, normalizeRepo, normalizeFolder } = require('./github-sync');
 
 const MAX_BODY = 250 * 1024 * 1024;
 
@@ -292,14 +292,14 @@ class App {
       g.repo = r;
     }
     if (token) g.token = String(token).trim();
-    if (folder !== undefined) g.folder = String(folder).trim().replace(/^\/+|\/+$/g, '') || 'extensions';
+    if (folder !== undefined) g.folder = normalizeFolder(folder);
     if (enabled !== undefined) g.enabled = !!enabled;
     if (g.enabled && (!g.repo || !g.token)) throw Object.assign(new Error('Enter the repo and a token first.'), { status: 400 });
     this.cfg.github = g;
     saveConfig(this.cfg);
     this.github.status.lastError = null;
     this.github.configure();
-    this.log('info', g.enabled ? `GitHub sync on: watching ${g.repo} (${g.folder || 'extensions'}/ on every branch).` : 'GitHub sync off.');
+    this.log('info', g.enabled ? `GitHub sync on: watching ${g.repo} (${g.folder ? g.folder + '/' : 'top-level folders'} on every branch).` : 'GitHub sync off.');
     return this.github.publicStatus();
   }
 

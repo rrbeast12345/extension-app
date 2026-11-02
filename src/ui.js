@@ -121,7 +121,7 @@ details summary{cursor:pointer;color:var(--accent)}
     <p class="muted small" style="margin-top:0">Cloud chats (like Claude Code on the web) can't reach this computer directly. Instead, they push the extension to a GitHub repo, and this app picks it up from any branch within about 20 seconds.</p>
     <div class="form">
       <label class="small" for="ghRepo">Repo</label><input type="text" id="ghRepo" placeholder="owner/repo-name" autocomplete="off" spellcheck="false">
-      <label class="small" for="ghFolder">Folder in repo</label><input type="text" id="ghFolder" placeholder="extensions" autocomplete="off" spellcheck="false">
+      <label class="small" for="ghFolder">Folder in repo</label><input type="text" id="ghFolder" placeholder="Leave empty: each top-level folder is an extension" autocomplete="off" spellcheck="false">
       <label class="small" for="ghToken">GitHub token</label><input type="password" id="ghToken" placeholder="github_pat_…" autocomplete="off">
     </div>
     <div class="row">
@@ -139,7 +139,7 @@ details summary{cursor:pointer;color:var(--accent)}
         <li><b>Permissions</b>: Repository permissions, then <b>Contents: Read-only</b>. Nothing else.</li>
         <li>Generate the token, paste it above, and click Save.</li>
       </ol>
-      <p>Then tell the cloud chat: <i>"Put the extension in <span class="path">extensions/&lt;name&gt;/</span> and push."</i> The repo's CLAUDE.md can tell it automatically; see the README.</p>
+      <p>Best: use a repo just for extensions, with each extension in its own top-level folder (leave "Folder in repo" empty). That repo's README and CLAUDE.md tell cloud chats what to do. See this app's README for a template.</p>
     </details>
   </section>
 
@@ -201,7 +201,7 @@ function render(s) {
   else if (g.lastError) { gs.className = 'small lvl-error'; gs.textContent = g.lastError; }
   else {
     gs.className = 'small lvl-success';
-    gs.textContent = 'Watching ' + g.repo + ' (' + g.folder + '/ on every branch)' + (g.lastCheck ? '. Last checked ' + new Date(g.lastCheck).toLocaleTimeString() : '') +
+    gs.textContent = 'Watching ' + g.repo + ' (' + (g.folder ? g.folder + '/' : 'top-level folders') + ' on every branch)' + (g.lastCheck ? '. Last checked ' + new Date(g.lastCheck).toLocaleTimeString() : '') +
       (g.lastInstall ? '. Last install: ' + g.lastInstall.path + ' from ' + g.lastInstall.branch + ' at ' + new Date(g.lastInstall.time).toLocaleTimeString() : '') + '.';
   }
 
