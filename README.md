@@ -141,6 +141,8 @@ Download the new version and open it. That's all:
 
 ## Troubleshooting
 
+- **An update says it reloaded, but nothing changed.** You probably loaded an older copy of that extension yourself, from a different folder (for example Downloads). The app now shows **"Chrome is running a different copy"**. Remove the old one on `chrome://extensions`, then click **How to fix** in the app.
+- **Errors like `WebSocket connection to 'ws://127.0.0.1:47615/bridge…' failed` on the bridge.** The app wasn't running at that moment. They're harmless: click **Clear all**. Bridge 1.1 (in app 1.4) checks quietly before connecting, so these stop appearing.
 - **The app looks out of date (no GitHub section, or an old version number next to the title).** An older copy is still running. Quit Claude Desktop and close every Extension Uploader window, then open the newest download.
 
 - **"Chrome not connected".** Is Chrome open, and is **Claude Extension Bridge** turned on in `chrome://extensions`? After reopening the app, the bridge reconnects within about 30 seconds. Click the bridge's toolbar icon to open the app.

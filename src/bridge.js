@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { BRIDGE_KEY, BRIDGE_ID, paths } = require('./config');
 
-const BRIDGE_VERSION = '1.0.0';
+const BRIDGE_VERSION = '1.1.0';
 
 const manifest = {
   manifest_version: 3,
@@ -24,6 +24,7 @@ importScripts('config.js'); // defines self.UPLOADER = { port, token }
 const C = self.UPLOADER;
 let ws = null;
 let retry = null;
+let connecting = false;
 
 function badge(ok) {
   chrome.action.setBadgeText({ text: ok ? '' : '!' });
@@ -93,6 +94,7 @@ async function handle(msg) {
     case 'list': return list();
     case 'reload': return reload(msg.id, !!msg.hooked);
     case 'enable': await chrome.management.setEnabled(msg.id, !!msg.enabled); return summarize(await get(msg.id));
+    case 'selfReload': setTimeout(() => chrome.runtime.reload(), 100); return true;
     case 'uninstall': await chrome.management.uninstall(msg.id, { showConfirmDialog: true }); return true;
     case 'openExtensionsPage': {
       const url = msg.id ? 'chrome://extensions/?id=' + msg.id : 'chrome://extensions/';
@@ -104,12 +106,26 @@ async function handle(msg) {
   }
 }
 
-function connect() {
-  if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
+async function connect() {
+  if (connecting || (ws && (ws.readyState === 0 || ws.readyState === 1))) return;
   clearTimeout(retry);
+  connecting = true;
   try {
-    ws = new WebSocket('ws://127.0.0.1:' + C.port + '/bridge?token=' + encodeURIComponent(C.token));
-  } catch (e) { ws = null; return; }
+    // Check quietly first. If the app isn't running, a failed fetch stays silent,
+    // while a failed WebSocket shows up as an error on chrome://extensions.
+    try {
+      await fetch('http://127.0.0.1:' + C.port + '/api/ping', { mode: 'no-cors', cache: 'no-store' });
+    } catch (e) {
+      badge(false);
+      retry = setTimeout(connect, 5000);
+      return;
+    }
+    try {
+      ws = new WebSocket('ws://127.0.0.1:' + C.port + '/bridge?token=' + encodeURIComponent(C.token));
+    } catch (e) { ws = null; return; }
+  } finally {
+    connecting = false;
+  }
   ws.onopen = () => { badge(true); pushList('hello'); };
   ws.onmessage = async (ev) => {
     let msg;

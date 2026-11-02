@@ -11,6 +11,7 @@ const platform = require('./platform');
 const { renderUi } = require('./ui');
 const { DownloadsWatcher } = require('./watcher');
 const { GithubSync, normalizeRepo, normalizeFolder } = require('./github-sync');
+const { compareVersions } = require('./lifecycle');
 
 const MAX_BODY = 250 * 1024 * 1024;
 
@@ -62,6 +63,7 @@ class App {
         else p.reject(new Error(msg.error || 'Bridge request failed'));
       } else if (msg.type === 'hello' || msg.type === 'extensions') {
         if (msg.bridgeVersion) this.bridgeInfo.version = msg.bridgeVersion;
+        if (msg.type === 'hello') this.maybeUpdateBridge(msg.bridgeVersion);
         this.setChromeExtensions(msg.extensions || []);
       }
     });
@@ -72,6 +74,16 @@ class App {
         this.log('warn', 'Chrome bridge disconnected (Chrome closed or bridge turned off).');
       }
     });
+  }
+
+  /** The bridge's files on disk are always current; ask an older running bridge to reload itself. */
+  maybeUpdateBridge(version) {
+    if (!version || compareVersions(version, BRIDGE_VERSION) >= 0 || this.bridgeInfo.updateAsked) return;
+    this.bridgeInfo.updateAsked = true;
+    this.bridgeRequest('selfReload', {}, 5000)
+      .then(() => this.log('info', `Updating the Chrome bridge (${version} → ${BRIDGE_VERSION}).`))
+      .catch(() => this.log('warn', 'The Chrome bridge is out of date. Click the reload icon on "Claude Extension Bridge" ' +
+        'at chrome://extensions once (or restart Chrome). After that it updates itself.'));
   }
 
   bridgeRequest(type, payload = {}, timeoutMs = 20000) {
@@ -106,12 +118,24 @@ class App {
     if (changed) installer.saveRegistry(reg);
   }
 
+  /** The Chrome extension loaded from this entry's folder (Chrome derives the ID from the folder path). */
   matchChrome(entry) {
     const exts = this.chromeExts;
-    let m = exts.find((x) => x.id === entry.computedId) || (entry.chromeId && exts.find((x) => x.id === entry.chromeId));
+    const exact = exts.find((x) => x.id === entry.computedId);
+    if (exact) return exact;
+    // On macOS/Linux the ID is exact, so never guess: a same-named extension is a different copy
+    // loaded from another folder, and reloading it would not pick up our files.
+    if (process.platform !== 'win32') return null;
+    const m = entry.chromeId && exts.find((x) => x.id === entry.chromeId);
     if (m) return m;
     const byName = exts.filter((x) => x.installType === 'development' && x.name === entry.name);
     return byName.length === 1 ? byName[0] : null;
+  }
+
+  /** A same-named unpacked extension that Chrome loaded from a different folder. */
+  otherCopy(entry) {
+    const m = this.matchChrome(entry);
+    return this.chromeExts.find((x) => x.installType === 'development' && x.name === entry.name && (!m || x.id !== m.id)) || null;
   }
 
   // ---------- operations ----------
@@ -155,9 +179,15 @@ class App {
 
     const chromeExt = this.matchChrome(e);
     if (!chromeExt) {
+      const other = this.otherCopy(e);
       out.status = 'needs_load_unpacked';
-      out.message = `${verb} "${e.name}" ${e.version}. One-time step for new extensions: on the Chrome Extensions page, turn on ` +
-        `Developer mode, click "Load unpacked" and choose this folder: ${e.dir} . After that, every update installs automatically.`;
+      out.message = other
+        ? `${verb} "${e.name}" ${e.version}, but Chrome is running a different copy of "${e.name}" (version ${other.version}) ` +
+          `that was loaded from another folder, so it can't update. One-time fix: on the Chrome Extensions page, click Remove on ` +
+          `the old "${e.name}", then click "Load unpacked" and choose this folder: ${e.dir} . After that, every update installs automatically.`
+        : `${verb} "${e.name}" ${e.version}. One-time step for new extensions: on the Chrome Extensions page, turn on ` +
+          `Developer mode, click "Load unpacked" and choose this folder: ${e.dir} . After that, every update installs automatically.`;
+      if (other) out.otherCopy = { id: other.id, version: other.version };
       if (assist) {
         const copied = await platform.copyToClipboard(e.dir).catch(() => false);
         await this.bridgeRequest('openExtensionsPage', {}).catch(() => platform.openChromeExtensionsPage());
@@ -252,7 +282,7 @@ class App {
           description: e.description,
           path: e.dir,
           updatedAt: e.updatedAt,
-          chrome: !connected ? 'unknown' : !c ? 'not_loaded' : c.enabled ? 'loaded' : 'disabled',
+          chrome: !connected ? 'unknown' : c ? (c.enabled ? 'loaded' : 'disabled') : this.otherCopy(e) ? 'other_copy' : 'not_loaded',
           chromeId: c ? c.id : e.chromeId || null,
           chromeVersion: c ? c.version : null,
           fullReload: !!e.hooked,
@@ -268,7 +298,7 @@ class App {
         path: paths().bridge,
         id: BRIDGE_ID,
         version: this.bridgeInfo.version,
-        outdated: !!(this.bridgeInfo.version && this.bridgeInfo.version !== BRIDGE_VERSION),
+        outdated: !!(this.bridgeInfo.version && compareVersions(this.bridgeInfo.version, BRIDGE_VERSION) < 0),
       },
       watch: { enabled: !!this.cfg.watchDownloads, dir: this.cfg.downloadsDir },
       github: this.github.publicStatus(),

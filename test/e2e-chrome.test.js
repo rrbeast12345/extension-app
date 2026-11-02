@@ -67,10 +67,18 @@ test('bridge connects, installs, and hot-updates an extension in Chromium', { sk
       return r.result.value;
     };
 
-    // 1) User loads the bridge once (simulated "Load unpacked").
+    // 1) User loads the bridge once (simulated "Load unpacked"). Simulate an out-of-date bridge
+    //    being loaded: it must update itself from the current files on disk.
+    const bridgeManifest = path.join(home, 'bridge', 'manifest.json');
+    const current = fs.readFileSync(bridgeManifest, 'utf8');
+    fs.writeFileSync(bridgeManifest, current.replace(/"version": "[^"]+"/, '"version": "0.9.0"'));
     const { id: bridgeId } = await cdp('Extensions.loadUnpacked', { path: path.join(home, 'bridge') });
+    fs.writeFileSync(bridgeManifest, current);
     assert.strictEqual(bridgeId, BRIDGE_ID, 'bridge has a fixed ID');
     await until(() => app.bridgeConnected(), 15000, 'bridge connection');
+    const { BRIDGE_VERSION } = require('../src/bridge');
+    await until(() => app.bridgeConnected() && app.status().bridge.version === BRIDGE_VERSION, 15000, 'bridge self-update');
+    assert.strictEqual(app.status().bridge.outdated, false);
 
     // 2) Claude installs a brand-new extension -> needs one-time Load unpacked.
     const files = (v, extra = {}) => [
@@ -105,6 +113,19 @@ test('bridge connects, installs, and hot-updates an extension in Chromium', { sk
     // 6) Manual reload from the UI / MCP.
     const r4 = await app.reload(r1.slug);
     assert.strictEqual(r4.method, 'full');
+
+    // 7) A same-named extension loaded from some other folder is a different copy: the app must not
+    //    "reload" it (that would reload the old folder) and must say so.
+    const otherDir = path.join(home, 'elsewhere', 'other-copy');
+    fs.mkdirSync(otherDir, { recursive: true });
+    fs.writeFileSync(path.join(otherDir, 'manifest.json'), JSON.stringify({ manifest_version: 3, name: 'Old Copy Ext', version: '1.5' }));
+    await cdp('Extensions.loadUnpacked', { path: otherDir });
+    await until(() => app.chromeExts.some((x) => x.name === 'Old Copy Ext'), 10000, 'other copy visible');
+    const r5 = await app.install({ files: [{ path: 'manifest.json', content: JSON.stringify({ manifest_version: 3, name: 'Old Copy Ext', version: '1.6' }) }] }, { assist: false });
+    assert.strictEqual(r5.status, 'needs_load_unpacked');
+    assert.ok(r5.otherCopy, 'reports the other copy');
+    assert.match(r5.message, /different copy/);
+    assert.strictEqual(app.status().extensions.find((e) => e.slug === r5.slug).chrome, 'other_copy');
     ws.close();
   } finally {
     chrome.kill();

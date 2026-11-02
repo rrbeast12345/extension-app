@@ -42,7 +42,7 @@ select{font:inherit;padding:5px 8px;border-radius:8px;border:1px solid var(--lin
 .ext .info{flex:1;min-width:0}
 .ext .name{font-weight:600}
 .tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
-.tag.loaded{background:var(--ok-bg);color:var(--ok)} .tag.not_loaded{background:var(--warn-bg);color:var(--warn)}
+.tag.loaded{background:var(--ok-bg);color:var(--ok)} .tag.not_loaded,.tag.other_copy{background:var(--warn-bg);color:var(--warn)}
 .tag.disabled,.tag.unknown{background:var(--code);color:var(--muted)}
 .actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .actions button{padding:4px 9px;font-size:12px}
@@ -180,7 +180,7 @@ async function copy(text) {
 function flash(btn, text) { const t = btn.textContent; btn.textContent = text; setTimeout(() => (btn.textContent = t), 1400); }
 
 function statusTag(c) {
-  return { loaded: 'Running in Chrome', not_loaded: 'Needs one-time Load unpacked', disabled: 'Turned off in Chrome', unknown: 'Chrome not connected' }[c] || c;
+  return { loaded: 'Running in Chrome', not_loaded: 'Needs one-time Load unpacked', other_copy: 'Chrome is running a different copy', disabled: 'Turned off in Chrome', unknown: 'Chrome not connected' }[c] || c;
 }
 
 function render(s) {
@@ -217,7 +217,7 @@ function render(s) {
     '<div class="small" style="margin-top:4px"><span class="path">' + esc(e.path) + '</span></div>' +
     '<div class="muted small">Updated ' + new Date(e.updatedAt).toLocaleString() + (e.fullReload ? '' : ' · code-only reloads') + '</div></div>' +
     '<div class="actions">' +
-      (e.chrome === 'not_loaded' ? '<button class="primary" data-act="load" data-slug="' + esc(e.slug) + '">How to load</button>' : '') +
+      (e.chrome === 'not_loaded' || e.chrome === 'other_copy' ? '<button class="primary" data-act="load" data-slug="' + esc(e.slug) + '">How to fix</button>' : '') +
       (e.chrome === 'loaded' ? '<button data-act="reload" data-slug="' + esc(e.slug) + '">Reload</button>' : '') +
       '<button data-act="copy" data-path="' + esc(e.path) + '">Copy path</button>' +
       '<button data-act="reveal" data-slug="' + esc(e.slug) + '">Show folder</button>' +
@@ -290,7 +290,8 @@ document.addEventListener('click', async (e) => {
       const ext = state.extensions.find((x) => x.slug === slug);
       await copy(ext.path);
       await api('POST', '/api/open-chrome-extensions', {});
-      showResult({ status: 'needs_load_unpacked', path: ext.path, message: 'Path copied. On the Chrome Extensions page click "Load unpacked" and choose this folder (Developer mode must be on). ' + $('#pickerTip').textContent });
+      const pre = ext.chrome === 'other_copy' ? 'Chrome is running a different copy of "' + ext.name + '" from another folder. On the Chrome Extensions page, first click Remove on the old one. Then ' : 'Path copied. On the Chrome Extensions page ';
+      showResult({ status: 'needs_load_unpacked', path: ext.path, message: pre + 'click "Load unpacked" and choose this folder (Developer mode must be on; the path is on your clipboard). ' + $('#pickerTip').textContent });
     } else if (act === 'remove') {
       if (!confirm('Remove "' + btn.dataset.name + '"? Chrome will ask to confirm uninstalling it, and its folder will be deleted.')) return;
       await api('POST', '/api/remove', { slug });
