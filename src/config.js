@@ -5,7 +5,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const APP_NAME = 'Claude Extension Uploader';
-const APP_VERSION = '1.5.1';
+const APP_VERSION = '1.6.0';
 const DEFAULT_PORT = 47615;
 
 // Bridge extension has a fixed key so its Chrome ID is the same on every machine.

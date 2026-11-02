@@ -1,7 +1,8 @@
 'use strict';
 // Start the app automatically at login, in the background (no Terminal / console window).
 //   macOS:   ~/Library/LaunchAgents/com.claude.extension-uploader.plist (launchd, restarts it if it crashes)
-//   Windows: HKCU\...\Run entry that starts it hidden through a tiny VBScript launcher
+//   Windows: HKCU\...\Run entry. The packaged .exe has no console window, so it runs directly;
+//            running from source (node.exe) goes through a tiny VBScript launcher to stay hidden.
 //   Linux:   ~/.config/autostart/claude-extension-uploader.desktop
 const fs = require('fs');
 const os = require('os');
@@ -55,9 +56,9 @@ ${args}
   <key>ProcessType</key>
   <string>Interactive</string>
   <key>StandardOutPath</key>
-  <string>${xml(logFile())}</string>
+  <string>${xml(logFile().replace(/app\.log$/, 'launchd.log'))}</string>
   <key>StandardErrorPath</key>
-  <string>${xml(logFile())}</string>
+  <string>${xml(logFile().replace(/app\.log$/, 'launchd.log'))}</string>
 ${env}</dict>
 </plist>
 `;
@@ -113,9 +114,16 @@ function enable() {
     return false;
   }
   if (process.platform === 'win32') {
-    fs.mkdirSync(path.dirname(vbsPath()), { recursive: true });
-    fs.writeFileSync(vbsPath(), vbsContent(cmd));
-    const r = reg(['add', WIN_RUN_KEY, '/v', WIN_VALUE, '/t', 'REG_SZ', '/d', `wscript.exe "${vbsPath()}"`, '/f']);
+    let value;
+    if (require('./lifecycle').isCompiled()) {
+      value = [cmd.command, ...cmd.args].map((a) => (a.startsWith('-') ? a : `"${a}"`)).join(' ');
+      try { fs.unlinkSync(vbsPath()); } catch {}
+    } else {
+      fs.mkdirSync(path.dirname(vbsPath()), { recursive: true });
+      fs.writeFileSync(vbsPath(), vbsContent(cmd));
+      value = `wscript.exe "${vbsPath()}"`;
+    }
+    const r = reg(['add', WIN_RUN_KEY, '/v', WIN_VALUE, '/t', 'REG_SZ', '/d', value, '/f']);
     if (r.status !== 0) throw new Error(`Couldn't add the startup entry: ${(r.stderr || '').trim()}`);
     return false;
   }
@@ -145,12 +153,12 @@ function startBackground() {
     return launchctl('kickstart', `${guiDomain()}/${LABEL}`).status === 0;
   }
   const cmd = backgroundCommand();
-  if (process.platform === 'win32' && fs.existsSync(vbsPath())) {
+  if (process.platform === 'win32' && !require('./lifecycle').isCompiled() && fs.existsSync(vbsPath())) {
     spawn('wscript.exe', [vbsPath()], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
     return true;
   }
-  const out = fs.openSync(logFile(), 'a');
-  spawn(cmd.command, cmd.args, { detached: true, stdio: ['ignore', out, out], windowsHide: true, env: process.env }).unref();
+  // The app writes its own log (app.log).
+  spawn(cmd.command, cmd.args, { detached: true, stdio: 'ignore', windowsHide: true, env: process.env }).unref();
   return true;
 }
 

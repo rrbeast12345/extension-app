@@ -15,6 +15,27 @@ Usage:
   extension-uploader list
 `;
 
+/**
+ * Keep a log in ~/ClaudeExtensions/.uploader/app.log. The packaged apps have no console window,
+ * so this is the only record when something goes wrong at login.
+ */
+function setUpLogFile() {
+  const { paths } = require('./config');
+  const file = path.join(paths().state, 'app.log');
+  try {
+    if (fs.statSync(file).size > 1024 * 1024) fs.renameSync(file, file + '.old');
+  } catch {}
+  const toTerminal = !!(process.stdout && process.stdout.isTTY);
+  const write = (orig) => (...a) => {
+    const line = a.map((x) => (typeof x === 'string' ? x : x && x.stack ? x.stack : JSON.stringify(x))).join(' ');
+    try { fs.appendFileSync(file, line + '\n'); } catch {}
+    if (toTerminal) orig(...a);
+  };
+  console.log = write(console.log.bind(console));
+  console.error = write(console.error.bind(console));
+  process.on('uncaughtException', (e) => { console.error('Uncaught:', e); process.exit(1); });
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const cmd = args[0] && !args[0].startsWith('-') ? args[0] : 'app';
@@ -50,6 +71,8 @@ async function main() {
   }
 
   // Default: the app with its web UI.
+  setUpLogFile();
+  console.log(`--- ${new Date().toISOString()} ${APP_NAME} ${APP_VERSION} starting (${args.join(' ') || 'app'})`);
   const platform = require('./platform');
   const lifecycle = require('./lifecycle');
   const autostart = require('./autostart');

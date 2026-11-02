@@ -26,21 +26,26 @@ jobs:
       - run: npm test
 
   build-mac:
-    # Bun cross-compiles (and ad-hoc signs) macOS binaries from Linux, so no
-    # macOS runner is needed. That avoids long queues for macOS machines.
+    # A real ExtensionUploader.app (icon, no Terminal window), signed ad hoc with Apple's codesign.
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - name: Build (Apple Silicon + Intel)
+      - name: Build ExtensionUploader.app (Apple Silicon + Intel)
         run: |
-          bun build --compile --target=bun-darwin-arm64 src/main.js --outfile dist/arm64/ExtensionUploader
-          bun build --compile --target=bun-darwin-x64 src/main.js --outfile dist/x64/ExtensionUploader
+          VERSION=$(node -p "require('./package.json').version")
           for arch in arm64 x64; do
-            chmod +x dist/$arch/ExtensionUploader
-            cp docs/FIRST-RUN-MAC.txt dist/$arch/
-            (cd dist/$arch && zip -r ../ExtensionUploader-mac-$arch.zip .)
+            APP="dist/$arch/ExtensionUploader.app"
+            mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+            bun build --compile --target=bun-darwin-$arch src/main.js --outfile "$APP/Contents/MacOS/ExtensionUploader"
+            cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+            sed "s/__VERSION__/$VERSION/g" packaging/mac/Info.plist > "$APP/Contents/Info.plist"
+            plutil -lint "$APP/Contents/Info.plist"
+            codesign --force --deep --sign - "$APP"
+            codesign --verify --deep --strict --verbose=2 "$APP"
+            cp docs/FIRST-RUN-MAC.txt "dist/$arch/"
+            (cd "dist/$arch" && ditto -c -k --sequesterRsrc . "../ExtensionUploader-mac-$arch.zip")
           done
       - uses: actions/upload-artifact@v4
         with:
@@ -48,17 +53,29 @@ jobs:
           path: dist/*.zip
 
   build-windows:
+    # Built on Windows: the icon, version info and "no console window" can only be set there.
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - name: Build Windows exe
+      - name: Build ExtensionUploader.exe
         run: |
+          VERSION=$(node -p "require('./package.json').version")
           mkdir -p dist/win
-          bun build --compile --target=bun-windows-x64 src/main.js --outfile dist/win/ExtensionUploader.exe
+          bun build --compile --target=bun-windows-x64 \
+            --windows-hide-console \
+            --windows-icon=assets/icon.ico \
+            --windows-title="Extension Uploader" \
+            --windows-publisher="Claude Extension Uploader" \
+            --windows-description="Extension Uploader" \
+            --windows-version="$VERSION.0" \
+            src/main.js --outfile dist/win/ExtensionUploader.exe
           cp docs/FIRST-RUN-WINDOWS.txt dist/win/
-          (cd dist/win && zip -r ../ExtensionUploader-windows-x64.zip .)
+          cd dist/win && 7z a ../ExtensionUploader-windows-x64.zip .
       - uses: actions/upload-artifact@v4
         with:
           name: ExtensionUploader-windows

@@ -1,13 +1,15 @@
-Claude Extension Uploader (macOS)
+Extension Uploader (macOS)
 
-1. Double-click "ExtensionUploader". The app opens in your browser and keeps running in the background.
-   It also starts automatically when you log in (turn that off under Settings in the app).
-   You can close the Terminal window that appears.
+1. Drag "ExtensionUploader.app" into your Applications folder (optional but recommended).
 
-2. The first time, macOS may say the app "can't be opened because it is from an unidentified developer".
-   Open System Settings > Privacy & Security, scroll down, and click "Open Anyway".
-   (Or right-click the file > Open > Open.)
+2. Double-click it. The first time, macOS says it "can't be opened" because it isn't from the App Store.
+   Open System Settings > Privacy & Security, scroll down and click "Open Anyway" (or right-click the app > Open).
 
-3. Follow the one-time "Connect Chrome" steps shown in the app.
+3. The app opens its page in your browser. It has no window or Dock icon: it runs in the background
+   and starts automatically when you log in (turn that off under Settings in the app).
+   Open the app again any time to bring its page back.
 
-Apple Silicon Macs (M1/M2/M3/M4): use the -mac-arm64 download. Intel Macs: use -mac-x64.
+4. Follow the one-time "Connect Chrome" steps shown in the app.
+
+Apple Silicon Macs (M1-M4): use the -mac-arm64 download. Intel Macs: use -mac-x64.
+Log file: ~/ClaudeExtensions/.uploader/app.log

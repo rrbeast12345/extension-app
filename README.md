@@ -18,7 +18,7 @@ A small app for **macOS and Windows** that installs the Chrome extensions Claude
 | Intel Mac | `ExtensionUploader-mac-x64.zip` |
 | Windows | `ExtensionUploader-windows-x64.zip` |
 
-Unzip it and double-click **ExtensionUploader**. From then on it starts by itself when you log in. The app isn't code-signed, so the first launch shows a warning:
+Unzip it and open the app inside: **ExtensionUploader.app** on a Mac (drag it to Applications), **ExtensionUploader.exe** on Windows. It has no window: it opens its page in your browser, keeps running in the background, and starts by itself when you log in. The app isn't code-signed, so the first launch shows a warning:
 
 - **Mac:** System Settings → Privacy & Security → **Open Anyway**.
 - **Windows:** **More info** → **Run anyway**.
@@ -140,7 +140,7 @@ Terminal or console window. Opening the app again just opens its page. You can t
 - **Mac:** a LaunchAgent at `~/Library/LaunchAgents/com.claude.extension-uploader.plist` that restarts the app if it
   crashes. macOS shows a "Background Items Added" notice the first time. If macOS asks whether *ExtensionUploader* may
   access your Downloads folder, allow it so zips are picked up from Downloads.
-- **Windows:** a startup entry (under *Settings → Apps → Startup*) that runs it hidden.
+- **Windows:** a startup entry named **Extension Uploader** (Task Manager → Startup apps).
 - **Log:** `~/ClaudeExtensions/.uploader/app.log`.
 
 ## Updating the app
