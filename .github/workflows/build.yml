@@ -21,8 +21,10 @@ jobs:
       - run: npm test
 
   build-mac:
+    # Bun cross-compiles (and ad-hoc signs) macOS binaries from Linux, so no
+    # macOS runner is needed. That avoids long queues for macOS machines.
     needs: test
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -31,9 +33,9 @@ jobs:
           bun build --compile --target=bun-darwin-arm64 src/main.js --outfile dist/arm64/ExtensionUploader
           bun build --compile --target=bun-darwin-x64 src/main.js --outfile dist/x64/ExtensionUploader
           for arch in arm64 x64; do
-            codesign --force --sign - dist/$arch/ExtensionUploader
+            chmod +x dist/$arch/ExtensionUploader
             cp docs/FIRST-RUN-MAC.txt dist/$arch/
-            (cd dist/$arch && ditto -c -k --keepParent . ../ExtensionUploader-mac-$arch.zip)
+            (cd dist/$arch && zip -r ../ExtensionUploader-mac-$arch.zip .)
           done
       - uses: actions/upload-artifact@v4
         with:
