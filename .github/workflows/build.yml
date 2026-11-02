@@ -26,9 +26,34 @@ jobs:
       - run: npm test
 
   build-mac:
-    # A real ExtensionUploader.app (icon, no Terminal window), signed ad hoc with Apple's codesign.
+    # Plain macOS executables. Bun cross-compiles and ad-hoc signs them on Linux, so this never waits for a Mac runner.
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Build (Apple Silicon + Intel)
+        run: |
+          bun build --compile --target=bun-darwin-arm64 src/main.js --outfile dist/arm64/ExtensionUploader
+          bun build --compile --target=bun-darwin-x64 src/main.js --outfile dist/x64/ExtensionUploader
+          for arch in arm64 x64; do
+            chmod +x dist/$arch/ExtensionUploader
+            cp docs/FIRST-RUN-MAC.txt dist/$arch/
+            (cd dist/$arch && zip -r ../ExtensionUploader-mac-$arch.zip .)
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ExtensionUploader-mac
+          path: dist/*.zip
+
+  build-mac-app:
+    # Optional: a real ExtensionUploader.app (icon, no Terminal window), signed with Apple's codesign.
+    # Needs a macOS runner, which isn't always available; the release doesn't wait for it. When it
+    # does run, it adds ExtensionUploader-mac-<arch>-app.zip to the release.
     needs: test
     runs-on: macos-latest
+    continue-on-error: true
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -36,7 +61,7 @@ jobs:
         run: |
           VERSION=$(node -p "require('./package.json').version")
           for arch in arm64 x64; do
-            APP="dist/$arch/ExtensionUploader.app"
+            APP="app/$arch/ExtensionUploader.app"
             mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
             bun build --compile --target=bun-darwin-$arch src/main.js --outfile "$APP/Contents/MacOS/ExtensionUploader"
             cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
@@ -44,13 +69,19 @@ jobs:
             plutil -lint "$APP/Contents/Info.plist"
             codesign --force --deep --sign - "$APP"
             codesign --verify --deep --strict --verbose=2 "$APP"
-            cp docs/FIRST-RUN-MAC.txt "dist/$arch/"
-            (cd "dist/$arch" && ditto -c -k --sequesterRsrc . "../ExtensionUploader-mac-$arch.zip")
+            cp docs/FIRST-RUN-MAC.txt "app/$arch/"
+            mkdir -p dist
+            (cd "app/$arch" && ditto -c -k --sequesterRsrc . "../../dist/ExtensionUploader-mac-$arch-app.zip")
           done
       - uses: actions/upload-artifact@v4
         with:
-          name: ExtensionUploader-mac
+          name: ExtensionUploader-mac-app
           path: dist/*.zip
+      - if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          files: dist/*.zip
 
   build-windows:
     # Built on Windows: the icon, version info and "no console window" can only be set there.

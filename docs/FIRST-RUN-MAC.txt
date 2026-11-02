@@ -1,13 +1,14 @@
 Extension Uploader (macOS)
 
-1. Drag "ExtensionUploader.app" into your Applications folder (optional but recommended).
+1. Double-click "ExtensionUploader" (or "ExtensionUploader.app" if you downloaded the -app version;
+   drag that one into Applications first).
 
-2. Double-click it. The first time, macOS says it "can't be opened" because it isn't from the App Store.
-   Open System Settings > Privacy & Security, scroll down and click "Open Anyway" (or right-click the app > Open).
+2. The first time, macOS says it can't be opened because it isn't from an identified developer.
+   Open System Settings > Privacy & Security, scroll down and click "Open Anyway" (or right-click > Open).
 
-3. The app opens its page in your browser. It has no window or Dock icon: it runs in the background
-   and starts automatically when you log in (turn that off under Settings in the app).
-   Open the app again any time to bring its page back.
+3. The app opens its page in your browser, then keeps running in the background and starts
+   automatically when you log in (turn that off under Settings in the app). If a Terminal window
+   appeared, you can close it. Open the app again any time to bring its page back.
 
 4. Follow the one-time "Connect Chrome" steps shown in the app.
 

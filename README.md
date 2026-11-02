@@ -18,7 +18,7 @@ A small app for **macOS and Windows** that installs the Chrome extensions Claude
 | Intel Mac | `ExtensionUploader-mac-x64.zip` |
 | Windows | `ExtensionUploader-windows-x64.zip` |
 
-Unzip it and open the app inside: **ExtensionUploader.app** on a Mac (drag it to Applications), **ExtensionUploader.exe** on Windows. It has no window: it opens its page in your browser, keeps running in the background, and starts by itself when you log in. The app isn't code-signed, so the first launch shows a warning:
+Unzip it and open the app inside: **ExtensionUploader.exe** on Windows, **ExtensionUploader** on a Mac (or **ExtensionUploader.app** from the `-app.zip` download, when a release has one). It has no window: it opens its page in your browser, keeps running in the background, and starts by itself when you log in. The app isn't code-signed, so the first launch shows a warning:
 
 - **Mac:** System Settings → Privacy & Security → **Open Anyway**.
 - **Windows:** **More info** → **Run anyway**.
