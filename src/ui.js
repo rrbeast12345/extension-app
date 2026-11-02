@@ -1,5 +1,6 @@
 'use strict';
 // The app's web UI (single page, no external resources).
+const { ICON_SVG_TIGHT, iconDataUri } = require('./icon');
 
 function renderUi({ token, port, platform, mcp, version }) {
   const boot = JSON.stringify({ token, port, platform, mcp }).replace(/</g, '\\u003c');
@@ -9,6 +10,7 @@ function renderUi({ token, port, platform, mcp, version }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Extension Uploader</title>
+<link rel="icon" type="image/svg+xml" href="${iconDataUri(ICON_SVG_TIGHT)}">
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--text:#1d1c1a;--muted:#6b6862;--line:#e4e1da;--accent:#c96442;--accent-ink:#fff;--ok:#1f7a4d;--ok-bg:#e5f4ec;--warn:#9a6200;--warn-bg:#fdf3dc;--err:#b3261e;--err-bg:#fbe9e7;--code:#f1efea}
 @media (prefers-color-scheme: dark){:root{--bg:#1b1a18;--card:#252421;--text:#ecebe7;--muted:#a19d95;--line:#383631;--accent:#d97757;--accent-ink:#1b1a18;--ok:#6fcf97;--ok-bg:#1f3328;--warn:#f2c46d;--warn-bg:#3a3020;--err:#f28b82;--err-bg:#3d2423;--code:#2f2d29}}
@@ -16,7 +18,8 @@ function renderUi({ token, port, platform, mcp, version }) {
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 main{max-width:880px;margin:0 auto;padding:28px 16px 60px}
 header{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
-h1{font-size:20px;margin:0;flex:1;letter-spacing:-.01em}
+h1{font-size:20px;margin:0;flex:1;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.logo{width:36px;height:36px;flex:none;display:block}
 h2{font-size:15px;margin:0 0 12px}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600}
 .pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.bad{background:var(--err-bg);color:var(--err)}
@@ -62,7 +65,7 @@ details summary{cursor:pointer;color:var(--accent)}
 <body>
 <main>
   <header>
-    <h1>Extension Uploader <span class="muted small" style="font-weight:400">v${version || ''}</span></h1>
+    <h1><img class="logo" src="${iconDataUri(ICON_SVG_TIGHT)}" alt=""> Extension Uploader <span class="muted small" style="font-weight:400">v${version || ''}</span></h1>
     <span id="pill" class="pill bad"><span class="dot"></span><span id="pilltext">Checking Chrome…</span></span>
   </header>
 
