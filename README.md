@@ -132,7 +132,16 @@ There's a command line too: `ExtensionUploader install path/to/ext.zip [--target
 - Every API call and the bridge connection need a random token generated on your machine. Websites you visit can't install anything.
 - The Downloads watcher only uses zips that contain a `manifest.json`. You can turn it off in the app.
 
+## Updating the app
+
+Download the new version and open it. That's all:
+- If an older version is still running (Claude Desktop starts one in the background), the new one takes over. Apps from 1.2 on do this automatically. If the old one is 1.0 or 1.1, the new app asks you to quit Claude Desktop once and then starts by itself.
+- The app keeps a copy of itself in `~/ClaudeExtensions/.uploader/bin/`, and Claude Desktop is pointed there. Claude keeps working after updates, and you can delete old downloads.
+- The version is shown next to the title in the app.
+
 ## Troubleshooting
+
+- **The app looks out of date (no GitHub section, or an old version number next to the title).** An older copy is still running. Quit Claude Desktop and close every Extension Uploader window, then open the newest download.
 
 - **"Chrome not connected".** Is Chrome open, and is **Claude Extension Bridge** turned on in `chrome://extensions`? After reopening the app, the bridge reconnects within about 30 seconds. Click the bridge's toolbar icon to open the app.
 - **An update didn't apply.** Open `chrome://extensions` and look for an **Errors** button on the extension. A broken `manifest.json` stops Chrome from loading it. Ask Claude to fix it and install again.

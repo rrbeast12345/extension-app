@@ -83,10 +83,9 @@ class Client {
 }
 
 async function ensureServer(cfg) {
-  try {
-    const r = await fetch(`http://127.0.0.1:${cfg.port}/api/ping`);
-    if (r.ok) return null;
-  } catch {}
+  // Use the running app unless it's an older version we can replace.
+  const t = await require('./lifecycle').takeOverIfOlder(cfg);
+  if (t.action === 'keep' || t.action === 'older_cannot_stop') return null;
   const { App } = require('./server');
   const app = new App(cfg, { log: (m) => process.stderr.write(m + '\n') });
   await app.start();

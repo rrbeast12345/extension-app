@@ -15,8 +15,9 @@ const { GithubSync, normalizeRepo } = require('./github-sync');
 const MAX_BODY = 250 * 1024 * 1024;
 
 class App {
-  constructor(cfg, { log = console.error } = {}) {
+  constructor(cfg, { log = console.error, onShutdown = null } = {}) {
     this.cfg = cfg;
+    this.onShutdown = onShutdown;
     this.print = log;
     this.bridge = null;
     this.bridgeInfo = { version: null, lastSeen: null, everConnected: false };
@@ -383,7 +384,7 @@ class App {
         'X-Frame-Options': 'DENY',
         'Content-Security-Policy': "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'",
       });
-      return res.end(renderUi({ token: this.cfg.token, port: this.cfg.port, platform: process.platform, mcp: platform.selfCommand('mcp') }));
+      return res.end(renderUi({ token: this.cfg.token, port: this.cfg.port, platform: process.platform, mcp: platform.selfCommand('mcp'), version: APP_VERSION }));
     }
     if (route === 'GET /api/ping') return sendJson(res, 200, { app: 'claude-extension-uploader', version: APP_VERSION });
 
@@ -456,6 +457,13 @@ class App {
       case 'POST /api/github/check': {
         const r = await this.github.poll();
         return sendJson(res, 200, { ...r, ...this.github.publicStatus() });
+      }
+      case 'POST /api/shutdown': {
+        // A newer version is taking over.
+        sendJson(res, 200, { ok: true });
+        this.log('info', 'A newer version of the app is taking over. Stopping this one.');
+        setTimeout(() => this.stop().then(() => this.onShutdown && this.onShutdown()), 50);
+        return;
       }
       case 'POST /api/connect-claude-desktop':
         return sendJson(res, 200, this.connectClaudeDesktop());

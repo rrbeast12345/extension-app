@@ -1,7 +1,7 @@
 'use strict';
 // The app's web UI (single page, no external resources).
 
-function renderUi({ token, port, platform, mcp }) {
+function renderUi({ token, port, platform, mcp, version }) {
   const boot = JSON.stringify({ token, port, platform, mcp }).replace(/</g, '\\u003c');
   return `<!doctype html>
 <html lang="en">
@@ -62,7 +62,7 @@ details summary{cursor:pointer;color:var(--accent)}
 <body>
 <main>
   <header>
-    <h1>Extension Uploader</h1>
+    <h1>Extension Uploader <span class="muted small" style="font-weight:400">v${version || ''}</span></h1>
     <span id="pill" class="pill bad"><span class="dot"></span><span id="pilltext">Checking Chrome…</span></span>
   </header>
 

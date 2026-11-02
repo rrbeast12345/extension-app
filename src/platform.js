@@ -73,7 +73,9 @@ function selfCommand(mode = 'mcp') {
   const base = path.basename(exe).toLowerCase();
   const runtime = /^(node|bun)(\.exe)?$/.test(base);
   if (runtime) return { command: exe, args: [path.resolve(__dirname, 'main.js'), mode] };
-  return { command: exe, args: [mode] };
+  // Prefer the fixed copy (see lifecycle.js) so Claude's settings survive app updates.
+  const stable = require('./lifecycle').stableBinPath();
+  return { command: fs.existsSync(stable) ? stable : exe, args: [mode] };
 }
 
 module.exports = { openUrl, reveal, openChromeExtensionsPage, copyToClipboard, claudeDesktopConfigPath, selfCommand };

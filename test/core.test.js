@@ -183,3 +183,30 @@ test('MCP server: initialize, list tools, install and list', { timeout: 30000 },
     child.kill();
   }
 });
+
+test('version compare and newer version taking over a running older one', { timeout: 20000 }, async () => {
+  const lifecycle = require('../src/lifecycle');
+  assert.strictEqual(lifecycle.compareVersions('1.10.0', '1.9.9'), 1);
+  assert.strictEqual(lifecycle.compareVersions('1.0', '1.0.0'), 0);
+  assert.strictEqual(lifecycle.compareVersions('1.0.0', '1.1.0'), -1);
+
+  const { loadConfig } = require('../src/config');
+  const { App } = require('../src/server');
+  const cfg = loadConfig();
+  cfg.port = 45000 + Math.floor(Math.random() * 900);
+  let stopped = false;
+  const app = new App(cfg, { log: () => {}, onShutdown: () => { stopped = true; } });
+  await app.start();
+  try {
+    // Same version: leave it running.
+    assert.strictEqual((await lifecycle.takeOverIfOlder(cfg)).action, 'keep');
+    // A "newer" version asks it to stop.
+    const t = await lifecycle.takeOverIfOlder(cfg, '99.0.0');
+    assert.strictEqual(t.action, 'took_over');
+    assert.ok(stopped, 'old app was told to shut down');
+    assert.strictEqual((await lifecycle.probe(cfg)).running, false);
+    assert.strictEqual((await lifecycle.takeOverIfOlder(cfg)).action, 'none');
+  } finally {
+    await app.stop().catch(() => {});
+  }
+});

@@ -14,16 +14,6 @@ Usage:
   extension-uploader list
 `;
 
-async function isRunning(cfg) {
-  try {
-    const r = await fetch(`http://127.0.0.1:${cfg.port}/api/ping`);
-    const j = await r.json();
-    return j.app === 'claude-extension-uploader';
-  } catch {
-    return false;
-  }
-}
-
 async function main() {
   const args = process.argv.slice(2);
   const cmd = args[0] && !args[0].startsWith('-') ? args[0] : 'app';
@@ -60,14 +50,34 @@ async function main() {
 
   // Default: the app with its web UI.
   const platform = require('./platform');
+  const lifecycle = require('./lifecycle');
   const url = `http://127.0.0.1:${cfg.port}/`;
-  if (await isRunning(cfg)) {
-    console.log(`${APP_NAME} is already running at ${url}`);
+
+  // Keep a fixed copy of this app so Claude's settings keep working after updates.
+  try {
+    if (lifecycle.installStableCopy() && lifecycle.refreshClaudeDesktopEntry(platform.selfCommand('mcp'))) {
+      console.log('Updated Claude Desktop to use this version. Restart Claude Desktop to apply.');
+    }
+  } catch (e) {
+    console.log(`(Couldn't set up the fixed app copy: ${e.message})`);
+  }
+
+  let t = await lifecycle.takeOverIfOlder(cfg);
+  if (t.action === 'keep') {
+    console.log(`${APP_NAME} ${t.version} is already running at ${url}`);
     if (!args.includes('--no-open')) await platform.openUrl(url);
     return;
   }
+  if (t.action === 'older_cannot_stop') {
+    console.log(`\n  An older version (${t.version}) of ${APP_NAME} is already running.` +
+      `\n  It was probably started in the background by Claude Desktop or Claude Code.` +
+      `\n  Quit Claude Desktop (and close any other Extension Uploader window).` +
+      `\n  This version starts automatically as soon as the old one stops.\n`);
+    while ((await lifecycle.probe(cfg)).running) await new Promise((r) => setTimeout(r, 1000));
+    console.log('Old version stopped. Starting…');
+  }
   const { App } = require('./server');
-  const app = new App(cfg, { log: (m) => console.log(m) });
+  const app = new App(cfg, { log: (m) => console.log(m), onShutdown: () => process.exit(0) });
   try {
     await app.start();
   } catch (e) {
