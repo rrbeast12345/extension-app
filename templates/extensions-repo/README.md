@@ -54,11 +54,26 @@ app depends on them.
 
 ### Shipping it
 
-1. Commit with a clear message, such as `tab-counter: show count on badge (v1.1)`.
-2. **Push to the branch you're working on.** No pull request or merge is needed: the app watches every branch.
-3. Tell me what you pushed. For a **new** extension, add: *"Chrome's Extensions page will open. Click **Load
-   unpacked** and paste the path (it's on your clipboard). That's needed only once for a new extension."*
-   For an **update**: *"It reloads in Chrome automatically within about 20 seconds."*
+1. Commit on your working branch with a clear message, such as `tab-counter: show count on badge (v1.1)`, and push
+   that branch.
+2. **Always merge into `main` and push `main`.** Every change must end up on `main`, the source of truth, so the
+   next chat starts from the latest version of every extension:
+   ```bash
+   BRANCH=$(git branch --show-current)
+   git fetch origin main
+   git checkout main && git pull --ff-only origin main
+   git merge --no-edit "$BRANCH"
+   git push origin main
+   git checkout "$BRANCH"
+   ```
+   - **Merge conflict:** resolve it, keeping both sides' changes for other extensions, then commit, push and switch
+     back to your branch. Never discard someone else's changes to another extension's folder.
+   - **Push to `main` rejected** (for example, the session may only push its own branch): open a pull request from
+     your branch into `main`, merge it yourself with the GitHub tools, and confirm it merged. If you can't merge it,
+     tell me clearly that it's waiting on `main`.
+3. Tell me what you pushed and that it's merged into `main`. For a **new** extension, add: *"Chrome's Extensions page
+   will open. Click **Load unpacked** and paste the path (it's on your clipboard). That's needed only once for a new
+   extension."* For an **update**: *"It reloads in Chrome automatically within about 20 seconds."*
 
 If I report an error, ask me to open `chrome://extensions` and read out the extension's **Errors**, then fix it in the
 same folder and push again.
