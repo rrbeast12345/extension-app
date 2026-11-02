@@ -302,6 +302,7 @@ class App {
       },
       watch: { enabled: !!this.cfg.watchDownloads, dir: this.cfg.downloadsDir },
       github: this.github.publicStatus(),
+      autostart: { enabled: this.autostartEnabled },
       extensions,
       events: this.events.slice(0, 50),
     };
@@ -333,6 +334,17 @@ class App {
     return this.github.publicStatus();
   }
 
+  setAutostart(enabled) {
+    const autostart = require('./autostart');
+    this.cfg.autostart = !!enabled;
+    saveConfig(this.cfg);
+    if (enabled) autostart.enable();
+    else autostart.disable();
+    this.autostartEnabled = autostart.isEnabled();
+    this.log('info', enabled ? 'The app will start automatically when you log in.' : "The app won't start at login anymore.");
+    return { enabled: this.autostartEnabled };
+  }
+
   connectClaudeDesktop() {
     const file = platform.claudeDesktopConfigPath();
     let conf = {};
@@ -356,6 +368,7 @@ class App {
     this.watcher = new DownloadsWatcher(this);
     this.watcher.configure(this.cfg.watchDownloads, this.cfg.downloadsDir);
     this.github.configure();
+    try { this.autostartEnabled = require('./autostart').isEnabled(); } catch { this.autostartEnabled = false; }
     this.server = http.createServer((req, res) => this.handle(req, res).catch((err) => {
       sendJson(res, err.status || 500, { error: err.message || String(err) });
     }));
@@ -494,6 +507,10 @@ class App {
         this.log('info', 'A newer version of the app is taking over. Stopping this one.');
         setTimeout(() => this.stop().then(() => this.onShutdown && this.onShutdown()), 50);
         return;
+      }
+      case 'POST /api/autostart': {
+        const j = await readJson(req);
+        return sendJson(res, 200, this.setAutostart(j.enabled));
       }
       case 'POST /api/connect-claude-desktop':
         return sendJson(res, 200, this.connectClaudeDesktop());

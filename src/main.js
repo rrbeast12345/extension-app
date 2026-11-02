@@ -2,13 +2,14 @@
 'use strict';
 const path = require('path');
 const fs = require('fs');
-const { loadConfig, APP_NAME, APP_VERSION } = require('./config');
+const { loadConfig, saveConfig, APP_NAME, APP_VERSION } = require('./config');
 
 const HELP = `${APP_NAME} ${APP_VERSION}
 
 Usage:
   extension-uploader                 Start the app and open it in your browser
   extension-uploader --no-open       Start without opening the browser
+  extension-uploader --background    Run in the background (what the login item uses)
   extension-uploader mcp             Run as an MCP server (for Claude Desktop / Claude Code)
   extension-uploader install <zip-or-folder> [--target <slug>]
   extension-uploader list
@@ -51,7 +52,10 @@ async function main() {
   // Default: the app with its web UI.
   const platform = require('./platform');
   const lifecycle = require('./lifecycle');
+  const autostart = require('./autostart');
   const url = `http://127.0.0.1:${cfg.port}/`;
+  const background = args.includes('--background');
+  const openBrowser = !background && !args.includes('--no-open');
 
   // Keep a fixed copy of this app so Claude's settings keep working after updates.
   try {
@@ -65,7 +69,7 @@ async function main() {
   let t = await lifecycle.takeOverIfOlder(cfg);
   if (t.action === 'keep') {
     console.log(`${APP_NAME} ${t.version} is already running at ${url}`);
-    if (!args.includes('--no-open')) await platform.openUrl(url);
+    if (openBrowser) await platform.openUrl(url);
     return;
   }
   if (t.action === 'older_cannot_stop') {
@@ -76,6 +80,34 @@ async function main() {
     while ((await lifecycle.probe(cfg)).running) await new Promise((r) => setTimeout(r, 1000));
     console.log('Old version stopped. Starting…');
   }
+
+  // Start at login. On by default; it can be turned off in the app.
+  if (cfg.autostart === undefined) {
+    cfg.autostart = true;
+    saveConfig(cfg);
+  }
+  if (cfg.autostart) {
+    try {
+      autostart.enable(); // also refreshes the entry so it points at the current copy
+    } catch (e) {
+      console.log(`(Couldn't turn on start at login: ${e.message})`);
+    }
+    if (!background) {
+      // Hand over to the background copy so this window doesn't need to stay open.
+      try { autostart.startBackground(); } catch {}
+      for (let i = 0; i < 50; i++) {
+        if ((await lifecycle.probe(cfg)).running) {
+          console.log(`\n  ${APP_NAME} is running in the background and starts automatically when you log in.` +
+            `\n  You can close this window. Open ${url} any time (or open the app again).\n`);
+          if (openBrowser) await platform.openUrl(url);
+          process.exit(0);
+        }
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      console.log("(The background copy didn't start, so the app runs in this window instead.)");
+    }
+  }
+
   const { App } = require('./server');
   const app = new App(cfg, { log: (m) => console.log(m), onShutdown: () => process.exit(0) });
   try {
@@ -87,8 +119,8 @@ async function main() {
     }
     throw e;
   }
-  console.log(`\n  ${APP_NAME} is running. Keep this window open.\n  Open ${url} if your browser didn't open.\n`);
-  if (!args.includes('--no-open')) platform.openUrl(url);
+  if (!background) console.log(`\n  ${APP_NAME} is running. Keep this window open.\n  Open ${url} if your browser didn't open.\n`);
+  if (openBrowser) platform.openUrl(url);
   const shutdown = () => app.stop().then(() => process.exit(0));
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);

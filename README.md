@@ -18,14 +18,14 @@ A small app for **macOS and Windows** that installs the Chrome extensions Claude
 | Intel Mac | `ExtensionUploader-mac-x64.zip` |
 | Windows | `ExtensionUploader-windows-x64.zip` |
 
-Unzip it and double-click **ExtensionUploader**. The app isn't code-signed, so the first launch shows a warning:
+Unzip it and double-click **ExtensionUploader**. From then on it starts by itself when you log in. The app isn't code-signed, so the first launch shows a warning:
 
 - **Mac:** System Settings → Privacy & Security → **Open Anyway**.
 - **Windows:** **More info** → **Run anyway**.
 
 **From source.** Install [Node.js](https://nodejs.org) 18 or later, then double-click **`Start (Mac).command`** or **`Start (Windows).bat`**. You can also run `npm start`.
 
-The app opens in your browser at `http://127.0.0.1:47615/`. Keep its window open while you use it.
+The app opens in your browser at `http://127.0.0.1:47615/` and then keeps running in the background. It also starts automatically when you log in.
 
 ## One-time setup (2 minutes)
 
@@ -131,6 +131,17 @@ There's a command line too: `ExtensionUploader install path/to/ext.zip [--target
 - The server listens on `127.0.0.1` only and rejects other `Host` headers, which blocks DNS-rebinding attacks.
 - Every API call and the bridge connection need a random token generated on your machine. Websites you visit can't install anything.
 - The Downloads watcher only uses zips that contain a `manifest.json`. You can turn it off in the app.
+
+## Starts at login
+
+The first time you open the app, it adds itself to your login items and keeps running in the background, with no
+Terminal or console window. Opening the app again just opens its page. You can turn this off under **Settings** in the app.
+
+- **Mac:** a LaunchAgent at `~/Library/LaunchAgents/com.claude.extension-uploader.plist` that restarts the app if it
+  crashes. macOS shows a "Background Items Added" notice the first time. If macOS asks whether *ExtensionUploader* may
+  access your Downloads folder, allow it so zips are picked up from Downloads.
+- **Windows:** a startup entry (under *Settings → Apps → Startup*) that runs it hidden.
+- **Log:** `~/ClaudeExtensions/.uploader/app.log`.
 
 ## Updating the app
 

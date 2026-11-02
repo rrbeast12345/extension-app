@@ -1,7 +1,8 @@
 Claude Extension Uploader (Windows)
 
-1. Double-click ExtensionUploader.exe. A console window opens and the app opens in your browser.
-   Keep the console window open while you use it (close it to quit).
+1. Double-click ExtensionUploader.exe. The app opens in your browser and keeps running in the background.
+   It also starts automatically when you sign in (turn that off under Settings in the app).
+   You can close the console window that appears.
 
 2. The first time, Windows SmartScreen may show "Windows protected your PC".
    Click "More info", then "Run anyway".

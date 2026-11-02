@@ -109,7 +109,8 @@ details summary{cursor:pointer;color:var(--accent)}
       <div class="row" style="margin-top:6px"><button id="copyCc">Copy command</button></div>
     </section>
     <section class="card">
-      <h2>Auto-install from Downloads</h2>
+      <h2>Settings</h2>
+      <label class="switch" style="margin-bottom:10px"><input type="checkbox" id="autostart"> <span>Start automatically when I log in (runs in the background)</span></label>
       <label class="switch"><input type="checkbox" id="watch"> <span>Install extension zips as soon as they land in Downloads</span></label>
       <p class="muted small" id="watchDir"></p>
       <p class="muted small" style="margin-bottom:0">Only zips that contain a <code>manifest.json</code> are used. Great for zips you download from claude.ai.</p>
@@ -191,6 +192,7 @@ function render(s) {
   $('#bridgePath').textContent = b.path;
   $('#homePath').textContent = s.home;
   $('#watch').checked = s.watch.enabled;
+  $('#autostart').checked = !!(s.autostart && s.autostart.enabled);
   $('#watchDir').textContent = 'Watching: ' + s.watch.dir;
   const g = s.github;
   if (!ghFilled) { $('#ghRepo').value = g.repo; $('#ghFolder').value = g.folder; ghFilled = true; }
@@ -329,6 +331,7 @@ $('#ghCheck').onclick = async (e) => {
   setTimeout(() => (e.target.textContent = 'Check now'), 1600);
   lastJson = ''; refresh();
 };
+$('#autostart').onchange = (e) => api('POST', '/api/autostart', { enabled: e.target.checked }).catch((err) => showResult(err.message, true)).then(() => { lastJson = ''; refresh(); });
 $('#watch').onchange = (e) => api('POST', '/api/settings', { watchDownloads: e.target.checked }).then(refresh);
 
 refresh();
