@@ -45,7 +45,7 @@ class GithubSync {
     this.app = app;
     this.timer = null;
     this.busy = false;
-    this.status = { lastCheck: null, lastError: null, lastInstall: null };
+    this.status = { lastCheck: null, lastError: null, lastInstall: null, note: null };
   }
 
   get settings() {
@@ -117,6 +117,7 @@ class GithubSync {
         if (list.length < 100) break;
       }
       const changed = branches.filter((b) => force || state.branches[b.name] !== b.commit.sha);
+      let note = changed.length ? null : this.status.note;
 
       // Only content we've never seen counts as new. (A fresh branch made from main may carry an
       // older copy of an extension; that must not downgrade the installed one.)
@@ -133,7 +134,12 @@ class GithubSync {
         const sha = b.commit.sha;
         const tree = await this.api(`/repos/${repo}/git/trees/${sha}?recursive=1`);
         const entries = tree.tree || [];
-        const prefix = folder ? folder + '/' : '';
+        // If the configured folder doesn't exist on this branch, fall back to top-level folders.
+        let prefix = folder ? folder + '/' : '';
+        if (folder && !entries.some((e) => e.type === 'tree' && e.path === folder)) {
+          prefix = '';
+          note = `There's no "${folder}/" folder in ${repo}, so top-level folders are used. Clear "Folder in repo" to hide this.`;
+        }
         const blobs = new Map(entries.filter((e) => e.type === 'blob').map((e) => [e.path, e]));
         const items = [];
         for (const e of entries) {
@@ -194,6 +200,8 @@ class GithubSync {
         saveState(state);
       }
       saveState(state);
+      if (note && note !== this.status.note) this.app.log('warn', note);
+      this.status.note = note;
       if (this.status.lastError) this.app.log('info', 'GitHub sync is working again.');
       this.status.lastError = null;
     } catch (e) {

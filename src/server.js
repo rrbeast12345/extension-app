@@ -485,7 +485,7 @@ class App {
       case 'POST /api/github':
         return sendJson(res, 200, this.setGithub(await readJson(req)));
       case 'POST /api/github/check': {
-        const r = await this.github.poll();
+        const r = await this.github.poll({ force: true }); // rescan every branch
         return sendJson(res, 200, { ...r, ...this.github.publicStatus() });
       }
       case 'POST /api/shutdown': {

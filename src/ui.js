@@ -199,6 +199,7 @@ function render(s) {
   const gs = $('#ghStatus');
   if (!g.enabled) { gs.className = 'small muted'; gs.textContent = 'Off.'; }
   else if (g.lastError) { gs.className = 'small lvl-error'; gs.textContent = g.lastError; }
+  else if (g.note) { gs.className = 'small lvl-warn'; gs.textContent = g.note; }
   else {
     gs.className = 'small lvl-success';
     gs.textContent = 'Watching ' + g.repo + ' (' + (g.folder ? g.folder + '/' : 'top-level folders') + ' on every branch)' + (g.lastCheck ? '. Last checked ' + new Date(g.lastCheck).toLocaleTimeString() : '') +

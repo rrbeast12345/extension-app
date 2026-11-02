@@ -121,6 +121,16 @@ test('GitHub sync installs from any branch, updates, and never downgrades', asyn
     assert.strictEqual(r.installed, 1);
     assert.ok(installer.getEntry('zipped-cloud'));
 
+    // Folder set to "extensions" but the repo has extensions at the top level: falls back to the root.
+    branches = { main: commit({
+      'README.md': '# x',
+      'fallback-ext/manifest.json': JSON.stringify({ manifest_version: 3, name: 'Fallback Ext', version: '1.0' }),
+    }, '2026-01-07T00:00:00Z') };
+    r = await app.github.poll();
+    assert.strictEqual(r.installed, 1);
+    assert.ok(installer.getEntry('fallback-ext'));
+    assert.match(app.github.status.note, /no "extensions\/" folder/);
+
     // Dedicated extensions repo: each top-level folder is an extension (folder setting empty).
     cfg.github.folder = '';
     branches = { main: commit({
@@ -135,6 +145,7 @@ test('GitHub sync installs from any branch, updates, and never downgrades', asyn
     r = await app.github.poll();
     assert.strictEqual(app.github.status.lastError, null);
     assert.strictEqual(r.installed, 2);
+    assert.strictEqual(app.github.status.note, null);
     assert.ok(installer.getEntry('tab-counter'));
     assert.ok(installer.getEntry('dark-mode'));
     assert.strictEqual(app.github.publicStatus().folder, '');

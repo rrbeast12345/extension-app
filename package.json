@@ -1,6 +1,6 @@
 {
   "name": "claude-extension-uploader",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Install and update Chrome extensions (from zips or straight from Claude) in your own Chrome profile, on macOS and Windows.",
   "main": "src/main.js",
   "bin": { "extension-uploader": "src/main.js" },
