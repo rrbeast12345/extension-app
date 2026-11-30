@@ -190,9 +190,9 @@ class App {
       if (other) out.otherCopy = { id: other.id, version: other.version };
       if (assist) {
         const copied = await platform.copyToClipboard(e.dir).catch(() => false);
-        await this.bridgeRequest('openExtensionsPage', {}).catch(() => platform.openChromeExtensionsPage());
+        // Don't open chrome://extensions automatically: the user asked for new extensions not to open that page.
         out.message += copied
-          ? (process.platform === 'darwin'
+          ? ' Open chrome://extensions when you\'re ready.' + (process.platform === 'darwin'
             ? ' (The path is on your clipboard: in the folder picker press Cmd+Shift+G, paste, press Enter, then click Select.)'
             : ' (The path is on your clipboard: paste it into the folder picker\'s address bar, press Enter, then click Select Folder.)')
           : '';
