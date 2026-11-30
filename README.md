@@ -57,7 +57,7 @@ Cloud chats run on remote machines that can't reach the app on your computer, so
 cloud chat ──push──▶ GitHub repo: <name>/ ◀──checks every 20 s── app on your computer ──▶ Chrome
 ```
 
-**Set up once:**
+**Set up once.** The easiest way: in the app, click **Copy setup message** (in the *Start here* box, or under **Install from cloud chats**), paste it into Claude, and follow its steps. Claude makes the repo from the template below and walks you through the token and the app. No coding needed. To do it by hand instead:
 
 1. Make a private repo just for your extensions, and copy the files from [`templates/extensions-repo/`](templates/extensions-repo/) into it. Each extension is a top-level folder. The template's `README.md` and `CLAUDE.md` tell Claude how to work in it. (You can also keep extensions in a subfolder of another repo, such as `extensions/` in this one. In that case, put the folder name in **Folder in repo**.)
 2. Create a read-only token at **github.com/settings/personal-access-tokens/new**:

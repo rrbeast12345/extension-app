@@ -23,3 +23,6 @@ Don't put `node_modules` or build tooling in `extensions/`. Each folder must be 
 ## Working on the uploader app itself
 
 Source is in `src/`. It has no runtime dependencies. Run `npm test`.
+
+The extensions-repo template lives in `templates/extensions-repo/`. The app ships a copy in `src/template-files.js` (used by the
+"Copy setup message" button, `src/setup-prompt.js`). After editing the template, run `node scripts/gen-templates.js`; a test checks they match.

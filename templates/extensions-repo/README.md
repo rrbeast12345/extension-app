@@ -71,9 +71,9 @@ app depends on them.
    - **Push to `main` rejected** (for example, the session may only push its own branch): open a pull request from
      your branch into `main`, merge it yourself with the GitHub tools, and confirm it merged. If you can't merge it,
      tell me clearly that it's waiting on `main`.
-3. Tell me what you pushed and that it's merged into `main`. For a **new** extension, add: *"Chrome's Extensions page
-   will open. Click **Load unpacked** and paste the path (it's on your clipboard). That's needed only once for a new
-   extension."* For an **update**: *"It reloads in Chrome automatically within about 20 seconds."*
+3. Tell me what you pushed and that it's merged into `main`. For a **new** extension, add: *"Open `chrome://extensions`, click **Load
+   unpacked** and paste the path (it's on your clipboard). That's needed only once for a new extension."* Don't say
+   the Extensions page will open: the app no longer opens it by itself, and you shouldn't open it either. For an **update**: *"It reloads in Chrome automatically within about 20 seconds."*
 
 If I report an error, ask me to open `chrome://extensions` and read out the extension's **Errors**, then fix it in the
 same folder and push again.
