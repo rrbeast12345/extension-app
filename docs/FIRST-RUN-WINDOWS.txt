@@ -1,9 +1,13 @@
-Claude Extension Uploader (Windows)
+Extension Uploader (Windows)
 
-1. Double-click ExtensionUploader.exe. A console window opens and the app opens in your browser.
-   Keep the console window open while you use it (close it to quit).
+1. Put ExtensionUploader.exe somewhere permanent if you like (for example Documents), then double-click it.
 
-2. The first time, Windows SmartScreen may show "Windows protected your PC".
-   Click "More info", then "Run anyway".
+2. The first time, Windows SmartScreen may say "Windows protected your PC". Click "More info", then "Run anyway".
 
-3. Follow the one-time "Connect Chrome" steps shown in the app.
+3. The app opens its page in your browser. It has no window: it runs in the background and starts
+   automatically when you sign in (it appears as "Extension Uploader" in Task Manager > Startup apps;
+   turn it off under Settings in the app). Open the exe again any time to bring its page back.
+
+4. Follow the one-time "Connect Chrome" steps shown in the app.
+
+Log file: %USERPROFILE%\ClaudeExtensions\.uploader\app.log

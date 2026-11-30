@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { BRIDGE_KEY, BRIDGE_ID, paths } = require('./config');
 
-const BRIDGE_VERSION = '1.1.0';
+const BRIDGE_VERSION = '1.2.0';
 
 const manifest = {
   manifest_version: 3,
@@ -15,7 +15,8 @@ const manifest = {
   key: BRIDGE_KEY,
   permissions: ['management', 'alarms'],
   background: { service_worker: 'background.js' },
-  action: { default_title: 'Claude Extension Bridge' },
+  icons: { 16: 'icons/16.png', 32: 'icons/32.png', 48: 'icons/48.png', 128: 'icons/128.png' },
+  action: { default_title: 'Claude Extension Bridge', default_icon: { 16: 'icons/16.png', 32: 'icons/32.png' } },
   minimum_chrome_version: '116',
 };
 
@@ -167,11 +168,17 @@ function writeBridge(cfg) {
     'README.txt': 'Load this folder once in chrome://extensions (Developer mode > Load unpacked).\n' +
       'It lets the Claude Extension Uploader app reload your extensions instantly.\n',
   };
+  const pngs = require('./icon-png');
+  for (const size of [16, 32, 48, 128]) files[`icons/${size}.png`] = Buffer.from(pngs[size], 'base64');
   for (const [name, content] of Object.entries(files)) {
     const full = path.join(dir, name);
+    const data = Buffer.isBuffer(content) ? content : Buffer.from(content);
     let current = null;
-    try { current = fs.readFileSync(full, 'utf8'); } catch {}
-    if (current !== content) fs.writeFileSync(full, content);
+    try { current = fs.readFileSync(full); } catch {}
+    if (!current || !current.equals(data)) {
+      fs.mkdirSync(path.dirname(full), { recursive: true });
+      fs.writeFileSync(full, data);
+    }
   }
   return dir;
 }

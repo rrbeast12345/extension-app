@@ -26,8 +26,7 @@ jobs:
       - run: npm test
 
   build-mac:
-    # Bun cross-compiles (and ad-hoc signs) macOS binaries from Linux, so no
-    # macOS runner is needed. That avoids long queues for macOS machines.
+    # Plain macOS executables. Bun cross-compiles and ad-hoc signs them on Linux, so this never waits for a Mac runner.
     needs: test
     runs-on: ubuntu-latest
     steps:
@@ -47,18 +46,67 @@ jobs:
           name: ExtensionUploader-mac
           path: dist/*.zip
 
-  build-windows:
+  build-mac-app:
+    # Optional: a real ExtensionUploader.app (icon, no Terminal window), signed with Apple's codesign.
+    # Needs a macOS runner, which isn't always available; the release doesn't wait for it. When it
+    # does run, it adds ExtensionUploader-mac-<arch>-app.zip to the release.
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
+    continue-on-error: true
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
-      - name: Build Windows exe
+      - name: Build ExtensionUploader.app (Apple Silicon + Intel)
         run: |
+          VERSION=$(node -p "require('./package.json').version")
+          for arch in arm64 x64; do
+            APP="app/$arch/ExtensionUploader.app"
+            mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+            bun build --compile --target=bun-darwin-$arch src/main.js --outfile "$APP/Contents/MacOS/ExtensionUploader"
+            cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+            sed "s/__VERSION__/$VERSION/g" packaging/mac/Info.plist > "$APP/Contents/Info.plist"
+            plutil -lint "$APP/Contents/Info.plist"
+            codesign --force --deep --sign - "$APP"
+            codesign --verify --deep --strict --verbose=2 "$APP"
+            cp docs/FIRST-RUN-MAC.txt "app/$arch/"
+            mkdir -p dist
+            (cd "app/$arch" && ditto -c -k --sequesterRsrc . "../../dist/ExtensionUploader-mac-$arch-app.zip")
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ExtensionUploader-mac-app
+          path: dist/*.zip
+      - if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          files: dist/*.zip
+
+  build-windows:
+    # Built on Windows: the icon, version info and "no console window" can only be set there.
+    needs: test
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Build ExtensionUploader.exe
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
           mkdir -p dist/win
-          bun build --compile --target=bun-windows-x64 src/main.js --outfile dist/win/ExtensionUploader.exe
+          bun build --compile --target=bun-windows-x64 \
+            --windows-hide-console \
+            --windows-icon=assets/icon.ico \
+            --windows-title="Extension Uploader" \
+            --windows-publisher="Claude Extension Uploader" \
+            --windows-description="Extension Uploader" \
+            --windows-version="$VERSION.0" \
+            src/main.js --outfile dist/win/ExtensionUploader.exe
           cp docs/FIRST-RUN-WINDOWS.txt dist/win/
-          (cd dist/win && zip -r ../ExtensionUploader-windows-x64.zip .)
+          cd dist/win && 7z a ../ExtensionUploader-windows-x64.zip .
       - uses: actions/upload-artifact@v4
         with:
           name: ExtensionUploader-windows

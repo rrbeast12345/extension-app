@@ -210,3 +210,13 @@ test('version compare and newer version taking over a running older one', { time
     await app.stop().catch(() => {});
   }
 });
+
+test('login item files for macOS and Windows', () => {
+  const a = require('../src/autostart');
+  const plist = a.plistContent({ command: '/Users/me/A & B/ExtensionUploader', args: ['--background'] });
+  assert.match(plist, /<string>com\.claude\.extension-uploader<\/string>/);
+  assert.match(plist, /<string>\/Users\/me\/A &amp; B\/ExtensionUploader<\/string>\s*<string>--background<\/string>/);
+  assert.match(plist, /<key>RunAtLoad<\/key>\s*<true\/>/);
+  const vbs = a.vbsContent({ command: 'C:\\Program Files\\X\\ExtensionUploader.exe', args: ['--background'] });
+  assert.strictEqual(vbs, 'CreateObject("WScript.Shell").Run """C:\\Program Files\\X\\ExtensionUploader.exe"" ""--background""", 0, False\r\n'.replace(/^/, "' Starts Claude Extension Uploader in the background without a console window.\r\n"));
+});

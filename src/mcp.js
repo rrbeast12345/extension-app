@@ -6,7 +6,7 @@ const { APP_VERSION } = require('./config');
 
 const INSTRUCTIONS = `Installs Chrome extensions you write straight into the user's own Chrome profile.
 Workflow: write the extension (Manifest V3), call install_extension with all of its files. The first time an extension is
-installed the user must do a one-time "Load unpacked" in Chrome (the tool opens the page and copies the path for them);
+installed the user must do a one-time "Load unpacked" in Chrome (the tool copies the path for them; it doesn't open the page);
 after that, calling install_extension again with the same manifest "name" (or target=<slug>) updates it and reloads it
 in Chrome instantly. Use list_extensions to see slugs and whether each one is loaded, and get_extension_source to read
 the current code before editing an existing extension.`;
