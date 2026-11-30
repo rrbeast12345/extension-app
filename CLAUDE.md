@@ -13,8 +13,8 @@ When the user asks you to make or change a Chrome extension:
    rename the extension. The folder is how the app knows it's the same extension.
 3. Commit and push to your working branch. You don't need a pull request or a merge.
 4. Tell the user it was pushed:
-   - **New extension:** it'll appear in Chrome after a one-time "Load unpacked". The app opens Chrome's Extensions page
-     and copies the folder path for them.
+   - **New extension:** it'll appear in Chrome after a one-time "Load unpacked". The app copies the folder path for them,
+     but it doesn't open Chrome's Extensions page (the user asked for that); they open `chrome://extensions` themselves.
    - **Update:** it reloads in Chrome automatically.
 
 Bump `version` in `manifest.json` with each change so the user can see it updated.

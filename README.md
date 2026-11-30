@@ -6,7 +6,7 @@ A small app for **macOS and Windows** that installs the Chrome extensions Claude
 - **Or let Claude do it directly.** The app is an MCP server, so Claude Desktop and Claude Code can install and update extensions themselves, with no zip needed.
 - **Works from cloud chats too.** Claude Code on the web pushes the extension to your GitHub repo, and the app installs it from there. See [Cloud chats](#cloud-chats-claude-code-on-the-web).
 - **Updates are instant.** Re-uploading an extension with the same name replaces its files and reloads it in Chrome, including `manifest.json` changes such as permissions.
-- **New extensions** need one "Load unpacked" click the first time (see [why](#why-one-click-for-new-extensions)). The app opens the page and copies the folder path for you.
+- **New extensions** need one "Load unpacked" click the first time (see [why](#why-one-click-for-new-extensions)). The app copies the folder path for you; it doesn't open the Extensions page by itself.
 
 ## Get it
 
@@ -40,7 +40,7 @@ The app opens in your browser at `http://127.0.0.1:47615/` and then keeps runnin
 
 Ask Claude for an extension, for example: *"Make me a Chrome extension that … and install it."*
 
-- **New extension:** Claude installs it, Chrome's Extensions page opens, and the folder path is on your clipboard. Click **Load unpacked** and paste the path:
+- **New extension:** Claude installs it and the folder path is on your clipboard. Open `chrome://extensions` yourself, click **Load unpacked** and paste the path:
   - **Mac:** press <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>, paste, press Enter, then click **Select**.
   - **Windows:** paste into the folder picker's address bar, press Enter, then click **Select Folder**.
 
