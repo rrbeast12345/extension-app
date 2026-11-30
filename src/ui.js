@@ -1,9 +1,10 @@
 'use strict';
 // The app's web UI (single page, no external resources).
 const { ICON_SVG_TIGHT, iconDataUri } = require('./icon');
+const { setupPrompt } = require('./setup-prompt');
 
 function renderUi({ token, port, platform, mcp, version }) {
-  const boot = JSON.stringify({ token, port, platform, mcp }).replace(/</g, '\\u003c');
+  const boot = JSON.stringify({ token, port, platform, mcp, setupPrompt: setupPrompt() }).replace(/</g, '\\u003c');
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -60,6 +61,8 @@ label.switch{display:flex;gap:8px;align-items:center;cursor:pointer}
 .form input[type=text],.form input[type=password]{font:inherit;padding:6px 9px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);width:100%}
 @media (max-width:700px){.form{grid-template-columns:1fr}}
 details summary{cursor:pointer;color:var(--accent)}
+#start{border-color:var(--accent)}
+#start ol li{margin:10px 0}
 </style>
 </head>
 <body>
@@ -81,6 +84,18 @@ details summary{cursor:pointer;color:var(--accent)}
         <div class="muted small" style="margin-top:4px" id="pickerTip"></div></li>
     </ol>
     <p class="muted small" style="margin-bottom:0">This message goes away when the bridge connects. If you close this app, the bridge reconnects within about 30 seconds of reopening it.</p>
+  </section>
+
+  <section class="card" id="start" hidden>
+    <h2>Start here: let Claude set everything up</h2>
+    <p class="muted" style="margin-top:0">Claude can make the Chrome extensions you ask for and send them straight to this app. To set that up, Claude needs a free online folder for your extensions (a GitHub "repository"). You don't need to know any coding: Claude does the work and tells you each step.</p>
+    <ol>
+      <li>If you don't have one yet, make a free GitHub account at <span class="path">github.com/signup</span>.</li>
+      <li><button class="primary" id="copySetup">Copy setup message</button></li>
+      <li>Open Claude at <span class="path">claude.ai</span>, paste the message (<span class="pasteKey"></span>) and send it.</li>
+      <li>Follow Claude's steps. At the end, Claude tells you what to type in the <b>Install from cloud chats</b> box further down this page.</li>
+    </ol>
+    <p class="muted small" style="margin-bottom:0">This box goes away once the app is connected to your repository. You can copy the message again from the <b>Install from cloud chats</b> box.</p>
   </section>
 
   <section class="card">
@@ -145,6 +160,11 @@ details summary{cursor:pointer;color:var(--accent)}
       </ol>
       <p>Best: use a repo just for extensions, with each extension in its own top-level folder (leave "Folder in repo" empty). That repo's README and CLAUDE.md tell cloud chats what to do. See this app's README for a template.</p>
     </details>
+    <details style="margin-top:6px" class="small">
+      <summary>Don't have a repo yet? Let Claude make one</summary>
+      <p>Copy this message, paste it into Claude (<span class="path">claude.ai</span>) and send it. Claude makes your extensions repo and walks you through the token and this box, one step at a time.</p>
+      <div class="row"><button id="copySetup2">Copy setup message</button></div>
+    </details>
   </section>
 
   <section class="card">
@@ -192,6 +212,7 @@ function render(s) {
   $('#pill').className = 'pill ' + (b.connected ? 'ok' : 'bad');
   $('#pilltext').textContent = b.connected ? (b.outdated ? 'Chrome connected (bridge update available: reload it)' : 'Chrome connected') : 'Chrome not connected';
   $('#setup').hidden = b.connected;
+  $('#start').hidden = !!s.github.repo;
   $('#bridgePath').textContent = b.path;
   $('#homePath').textContent = s.home;
   $('#watch').checked = s.watch.enabled;
@@ -309,6 +330,8 @@ document.addEventListener('click', async (e) => {
 $('#openChrome').onclick = () => api('POST', '/api/open-chrome-extensions', {}).catch((e) => showResult(e.message, true));
 $('#copyBridge').onclick = async (e) => { await copy(state.bridge.path); flash(e.target, 'Copied'); };
 $('#revealBridge').onclick = () => api('POST', '/api/reveal', { what: 'bridge' });
+for (const b of document.querySelectorAll('.pasteKey')) b.textContent = BOOT.platform === 'darwin' ? 'Cmd+V' : 'Ctrl+V';
+for (const id of ['#copySetup', '#copySetup2']) $(id).onclick = async (e) => { await copy(BOOT.setupPrompt); flash(e.target, 'Copied'); };
 $('#copyCc').onclick = async (e) => { await copy($('#ccCmd').textContent); flash(e.target, 'Copied'); };
 $('#connectDesktop').onclick = async (e) => {
   try { const r = await api('POST', '/api/connect-claude-desktop', {}); $('#desktopNote').textContent = 'Added to ' + r.file + '. Quit and reopen Claude Desktop.'; flash(e.target, 'Added'); }
